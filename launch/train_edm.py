@@ -347,14 +347,12 @@ def save_prediction_png(
     pred = D_yn[0, 0]   # [H, W]
     gt   = y[0, 0]      # [H, W]
 
+    if dist.get_rank()==0:
+        print("current_noisy.shape",current_noisy.shape,flush=True)
+
     current_noisy = current_noisy[0,0,0]  #[H,W]
     conditions_1 =conditions[0,0,4]
     conditions_2 = conditions[0,1,4]
-
-
-    if dist.get_rank()==0:
-        print("current_noisy.shape",current_noisy.shape,"torch.min(conditions_1)",torch.min(conditions_1),"torch.max(conditions_1)",torch.max(conditions_1),"torch.mean(conditions_1)",torch.mean(conditions_1),"torch.std(conditions_1)",torch.std(conditions_1),"torch.min(conditions_2)",torch.min(conditions_2),"torch.max(conditions_2)",torch.max(conditions_2),"torch.min(pred)",torch.min(pred),"torch.max(pred)",torch.max(pred),"torch.min(gt)",torch.min(gt),"torch.max(gt)",torch.max(gt),flush=True)
-
 
     # Detach + move to CPU
     pred = pred.detach().cpu()
@@ -458,8 +456,8 @@ def training_step(
         )
 
 
-    if dist.get_rank()==0 and batch_idx==0:
-        save_prediction_png(D_yn, y,y.unsqueeze(dim=1)+n,conditions,epoch,batch_idx)
+    #if dist.get_rank()==0 and batch_idx==0:
+    #    save_prediction_png(D_yn, y,y.unsqueeze(dim=1)+n,conditions,epoch,batch_idx)
 
 
 
@@ -836,14 +834,14 @@ def main(device):
             if do_tiling:
                 in_lat, in_lon, out_lat, out_lon = data_module.get_lat_lon_dims()
                 # yout = len(out_lat) // div
-                yinp = in_lat//div + overlap
+                yinp = in_lat + overlap
                 if yinp % patch_size != 0:
                     if world_rank == 0:
-                        print(f"Tile height: {yinp}, patch_size {patch_size}",flush=True)
+                        print(f"Tile height: {yinp}, patch_size {patch_size}")
                         print(
                             "Overlap must be adjusted to accommodate patch_size of the "
-                            "Transformer. Need to decrease the overlap by ",
-                            (yinp % patch_size),flush=True
+                            "Transformer. Need to increase the overlap by ",
+                            (yinp % patch_size),
                         )
                         sys.exit(
                             "Please increase the overlap accordingly to the instructions "
@@ -898,8 +896,7 @@ def main(device):
 
                 # Model weights loaded, no need to print all parameters again
 
-                if checkpoint_path is None:
-                    seed_everything(0)
+                seed_everything(0)
 
                 # set up layer wrapping
                 if preset == "vit" or preset == "res_slimvit" or preset == "ddpm" or preset == "edm":
@@ -1119,6 +1116,13 @@ def main(device):
                             scaler._scale = torch.tensor(min_scale).to(scaler._scale)
 
                     if world_rank == 0:
+                        log_gpu_memory(
+                            device,
+                            f"batch_idx {batch_idx} get_lr {scheduler.get_lr()} after optimizer step",
+                            world_rank,
+                        )
+
+                    if world_rank == 0:
                         torch.cuda.synchronize(device=device)
                         tic4 = time.perf_counter()
                         print(
@@ -1126,14 +1130,10 @@ def main(device):
                             flush=True,
                         )
 
-                if world_rank == 0:
-                    log_gpu_memory(
-                        device,
-                        f"batch_idx {batch_idx} get_lr {scheduler.get_last_lr()} after optimizer step. Epoch: {epoch} with epoch_loss {epoch_loss}",world_rank,
-                    )
-
-
                 scheduler.step()
+
+                if world_rank == 0:
+                    print("epoch: ", epoch, " epoch_loss ", epoch_loss, flush=True)
 
                 # Save checkpoint at the end of epoch
                 save_checkpoint(

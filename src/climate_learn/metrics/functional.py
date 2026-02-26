@@ -123,9 +123,11 @@ def mse_grad(
     diffusion_weights: Optional[Union[torch.FloatTensor, torch.DoubleTensor]] = None,
     aggregate_only: bool = False,
     lat_weights: Optional[Union[torch.FloatTensor, torch.DoubleTensor]] = None,
-    lam: float = 0.1,   # make it configurable
+    lam: float = 0.02,   # make it configurable
 ) -> Union[torch.FloatTensor, torch.DoubleTensor]:
 
+    if torch.distributed.get_rank()==0:
+        print("pred shape",pred.shape,"target.shape",target.shape,flush=True)
 
 
     mse_error = (pred - target).square()
@@ -158,7 +160,7 @@ def mse_grad(
     error = mse_error + lam * grad_error
     
     if torch.distributed.get_rank()==0:
-        print("torch.mean(mse_error)",torch.mean(mse_error),"lam*torch.mean(grad_error)",lam*(torch.mean(grad_error)),"error is",error,flush=True)
+        print("torch.mean(mse_error)",torch.mean(mse_error),"lam*torch.mean(grad_error)",lam*(torch.mean(grad_error)),flush=True)
 
     #print('during  mse with error', error.dtype, pred.dtype, target.dtype)
 
@@ -221,32 +223,13 @@ def mse(
         assert len(var_names) == pred.shape[1], "Number of variable names must match channel dimension"
 
         channel_weights = torch.ones(pred.shape[1], device=pred.device, dtype=pred.dtype)
-        reflectivity_idx = -1
-
         for i, var in enumerate(var_names):
-
             weight = var_weights.get(var, 1.0)
-
-
-            if torch.distributed.get_rank()==0:
-                print("i",i,"var",var,"weight",weight,flush=True)
-
-            if var=="composite_reflectivity":
-                reflectivity_idx = i
-
             channel_weights[i] = weight
         weights_expanded = channel_weights.view(1, -1, 1, 1)
 
 
         error = error * weights_expanded
-
-        if reflectivity_idx != -1:
-           alpha = 2
-
-           if torch.distributed.get_rank()==0:
-               print("reflectivity_idx",reflectivity_idx,"target.shape",target.shape,"error.shape",error.shape,"torch.mean(target)",torch.mean(target),"torch.std(target)",torch.std(target),flush=True)
-
-           error[:,reflectivity_idx,:,:] = error[:,reflectivity_idx,:,:] *(1 + alpha*torch.relu(target[:,reflectivity_idx,:,:]-1))         
 
 
     per_channel_losses = error.mean([0, 2, 3])

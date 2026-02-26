@@ -87,10 +87,10 @@ def calculate_tile_bounds(
     # Add overlap based on tile position
     if tile_idx == 0:
         # First tile: only overlap on right
-        end += overlap_start*2
+        end += overlap_start
     elif tile_idx == total_tiles - 1:
         # Last tile: only overlap on left
-        start -= overlap_end*2
+        start -= overlap_end
     else:
         # Middle tiles: overlap on both sides
         start -= overlap_start
@@ -217,8 +217,6 @@ class NpyReader(IterableDataset):
             # Calculate overlap sizes considering 2:1 aspect ratio
             left, right, top, bottom = calculate_tile_overlap(self.overlap)
 
-
-
             # Generate tiles in raster scan order
             for row_idx in range(self.div):
                 for col_idx in range(self.div):
@@ -229,7 +227,6 @@ class NpyReader(IterableDataset):
                     y_start_in, y_end_in = calculate_tile_bounds(
                         row_idx, self.div, input_height, top, bottom
                     )
-
 
                     # Calculate output tile boundaries (scaled by resolution ratio)
                     x_start_out, x_end_out = calculate_tile_bounds(
@@ -260,8 +257,6 @@ class NpyReader(IterableDataset):
                         )
                         for k in self.out_variables
                     }
-
- 
 
                     yield (input_tile, output_tile, self.variables, self.out_variables)
 

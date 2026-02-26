@@ -240,14 +240,6 @@ def main():
         help="number of steps for edm sampling (default: 80)",
     )
 
-
-    parser.add_argument(
-        "--S_churn",
-        type=int,
-        default=0,
-        help="S_churn (default: 0)",
-    )
-
     args = parser.parse_args()
     
     # Set environment variables
@@ -684,8 +676,8 @@ def main():
     # Note: All ranks must participate in visualization due to potential distributed operations
     
     with torch.no_grad():
-        start_idx = args.index
-        end_idx = start_idx +1
+        start_idx = 0
+        end_idx = start_idx +120
         output = None
         for idx in range(start_idx,end_idx,window[data_key]):
             output = cl.utils.visualize.autoregressive(
@@ -712,8 +704,7 @@ def main():
             sigma_min = args.sigma_min,
             sigma_max = args.sigma_max,
             rho = args.rho,
-            num_steps = args.num_steps,
-            S_churn = args.S_churn,
+            num_steps = args.num_steps
             )
 
 

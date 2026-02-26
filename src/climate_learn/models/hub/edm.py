@@ -407,8 +407,8 @@ class EDM(nn.Module):
         conditions = conditions + temporal_emb  # B, history, L, D
 
 
-        #if dist.get_rank()==0:
-        #    print("conditions.shape after adding temporal embedding",conditions.shape,flush=True)
+        if dist.get_rank()==0:
+            print("conditions.shape after adding temporal embedding",conditions.shape,flush=True)
 
 
         ###########################
@@ -427,8 +427,8 @@ class EDM(nn.Module):
 
 
 
-        #if dist.get_rank()==0:
-        #    print("after temporal aggregation. conditions.shape",conditions.shape,flush=True)
+        if dist.get_rank()==0:
+            print("after temporal aggregation. conditions.shape",conditions.shape,flush=True)
 
 
 
@@ -504,21 +504,21 @@ class EDM(nn.Module):
         #add temporal emb for cinx
         ######################
 
-        #if dist.get_rank()==0:
-        #    print("time_steps are",time_steps,"time_steps[-1]",time_steps[-1],flush=True)
+        if dist.get_rank()==0:
+            print("time_steps are",time_steps,"time_steps[-1]",time_steps[-1],flush=True)
 
         temporal_emb = self.temporal_embed(time_steps[-1].reshape(1,1)).unsqueeze(0).unsqueeze(2)  # [1,1,1, D]
 
         
-        #if dist.get_rank()==0:
-        #    print("temporal_emb shape for cinx",temporal_emb.shape,flush=True)
+        if dist.get_rank()==0:
+            print("temporal_emb shape for cinx",temporal_emb.shape,flush=True)
 
 
         cinx = cinx + temporal_emb  # B, 1, L, D
 
 
-        #if dist.get_rank()==0:
-        #    print("cinx.shape after adding temporal embedding",cinx.shape,flush=True)
+        if dist.get_rank()==0:
+            print("cinx.shape after adding temporal embedding",cinx.shape,flush=True)
 
 
 
@@ -616,8 +616,8 @@ class EDM(nn.Module):
         #if dist.get_rank()==0:
         #    print("after separation cinx.shape",cinx.shape,"cond.shape",cond.shape,flush=True)
 
-        #if dist.get_rank()==0:
-        #    print("cinx.dtype",cinx.dtype,"conditions.dtype",conditions.dtype,"noise_emb.dtype",noise_emb.dtype,flush=True)
+        if dist.get_rank()==0:
+            print("cinx.dtype",cinx.dtype,"conditions.dtype",conditions.dtype,"noise_emb.dtype",noise_emb.dtype,flush=True)
 
         for blk in self.blocks:
             cinx = blk(cinx,conditions,noise_emb)
