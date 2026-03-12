@@ -1,5 +1,4 @@
 from .visualize import (
-    visualize_at_index_edm,
     visualize_mean_bias,
     visualize_sample,
     rank_histogram,

@@ -1,10 +1,10 @@
 #-----------   TRAINER  -------------------------------------------------------
 trainer:
   max_epochs: 300
-  checkpoint: "./checkpoints/bayes-cast/interm_epoch_11.ckpt"  
+  checkpoint: "checkpoints/bayes-cast/interm_epoch_61.ckpt" 
   pretrain: 
-  batch_size: 32
-  buffer_size: 400
+  batch_size: 3
+  buffer_size: 100
   num_workers: 2
   data_type: float32
   gpu_type: "amd" #amd or nvidia or leave it empty
@@ -12,20 +12,20 @@ trainer:
 
 #----------  Parallelism and Efficient Computing -------------------------------
 parallelism:
-  fsdp: 4
-  simple_ddp: 2
+  fsdp: 8
+  simple_ddp: 16
   tensor_par: 1
 
 
 ### Tiling
 tiling:
-  do_tiling: False
+  do_tiling: True
   div: 4
-  overlap: 12
+  overlap: 14
 
 ###Reslim Input Data Compression
 compression:
-  compress_ratio: 2
+  compress_ratio: 1
 
 
 #------------   EDM Specific Hyperparameters -----------------------------------
@@ -36,18 +36,18 @@ EDM_hyper:
 # ---------------------------- MODEL -------------------------------------------
 model:
   preset: edm
-  lr: 2e-4
+  lr: 1e-4
   weight_decay: 1e-5
   beta_1: 0.9
   beta_2: 0.99
   warmup_epochs: 2
   warmup_start_lr: 1e-7
   eta_min: 1e-8
-  patch_size: 2
-  embed_dim: 256
-  depth: 6
+  patch_size: 6
+  embed_dim: 1024
+  depth: 8
   decoder_depth: 4
-  num_heads: 4
+  num_heads: 8
   mlp_ratio: 4
   drop_path: 0.1
   drop_rate: 0.1
@@ -56,29 +56,31 @@ model:
 data:
   src: {
      #'PRISM': "prism",
-     'ERA5_1': "era5",
-     #'HRRR': "hrrr",
+     #'ERA5_1': "era5",
+     'HRRR': "hrrr",
   }
   pred_range: {
      #'PRISM': 1,
-     'ERA5_1': 6,
-     #'HRRR': 1,
+     #'ERA5_1': 6,
+     'HRRR': 1,
   }
   history: {
      #'PRISM': 2,
-     'ERA5_1': 2,
-     #'HRRR': 2,
+     #'ERA5_1': 2,
+     'HRRR': 2,
   }
   window: {
      #'PRISM': 1,
-     'ERA5_1': 6,
-     #'HRRR': 1,
+     #'ERA5_1': 6,
+     'HRRR': 1,
   }
   data_dir: {
-    #'HRRR': "/lustre/orion/world-shared/csc662/jyc/data/hrrr_v1/0.05_deg/",
+    #'HRRR': "/lustre/orion/world-shared/csc662/jyc/data/hrrr_v2/0.05_deg/",
+    'HRRR': "/lustre/orion/world-shared/csc662/jyc/data/hrrr_v2/0.1_deg/",
+
 
 ## (25/03/09) new variable names
-    'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/",
+#    'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/",
 #    'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/1.0_deg/",
 #    'PRISM': "/lustre/orion/lrn036/world-shared/data/superres/prism/10.0_arcmin",
 #    'DAYMET_1': "/lustre/orion/lrn036/world-shared/data/superres/daymet/10.0_arcmin",
@@ -109,7 +111,7 @@ data:
     'PRISM':  18,
     'DAYMET_1':  18,
     'DAYMET_2':  4,
-    'HRRR':  6,
+    'HRRR':  11,
   }
 
   default_vars: [
@@ -283,14 +285,20 @@ data:
       "2m_temperature_max",
     ],
     'HRRR': [
+      "2m_temperature",
       "composite_reflectivity",
-#      "2m_temperature",
+      "mean_sea_level_pressure",
+      "u_component_of_wind_200",
+      "v_component_of_wind_200",
     ],
   }
 
 
   var_weights: {
-    "2m_temperature": 1,
+    "2m_temperature": 5,
+    "mean_sea_level_pressure": 5,
+    "u_component_of_wind_200": 5,
+    "v_component_of_wind_200": 5,
     "10m_u_component_of_wind": 1,
     "10m_v_component_of_wind": 1,
     "total_precipitation_24hr": 1,

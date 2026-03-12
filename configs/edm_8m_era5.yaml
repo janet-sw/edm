@@ -1,31 +1,31 @@
 #-----------   TRAINER  -------------------------------------------------------
 trainer:
   max_epochs: 300
-  checkpoint: "./checkpoints/bayes-cast/interm_epoch_38.ckpt" 
-  pretrain:   
-  batch_size: 32
-  buffer_size: 400
+  checkpoint: 
+  pretrain: 
+  batch_size: 24
+  buffer_size: 300
   num_workers: 2
-  data_type: float32
+  data_type: bfloat16
   gpu_type: "amd" #amd or nvidia or leave it empty
   train_loss: "mse"
 
 #----------  Parallelism and Efficient Computing -------------------------------
 parallelism:
-  fsdp: 4
-  simple_ddp: 8
+  fsdp: 8
+  simple_ddp: 4
   tensor_par: 1
 
 
 ### Tiling
 tiling:
-  do_tiling: False
-  div: 4
-  overlap: 12
+  do_tiling: True
+  div: 2
+  overlap: 18
 
 ###Reslim Input Data Compression
 compression:
-  compress_ratio: 2
+  compress_ratio: 1
 
 
 #------------   EDM Specific Hyperparameters -----------------------------------
@@ -47,7 +47,7 @@ model:
   embed_dim: 256
   depth: 6
   decoder_depth: 4
-  num_heads: 4
+  num_heads: 8
   mlp_ratio: 4
   drop_path: 0.1
   drop_rate: 0.1
@@ -253,12 +253,12 @@ data:
 
   dict_out_variables: {
     'ERA5_1':[
-#         "2m_temperature",
+        "2m_temperature",
 #        "total_precipitation_24hr",
 #        "2m_temperature_min",
         #"2m_temperature_max",
         "10m_u_component_of_wind",
-#        "10m_v_component_of_wind",
+        "10m_v_component_of_wind",
     ],
     'ERA5_2':[
       "total_precipitation_24hr",

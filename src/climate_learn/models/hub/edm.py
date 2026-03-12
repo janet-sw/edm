@@ -94,18 +94,8 @@ class EDM(nn.Module):
         self.map_layer1 = nn.Linear(in_features=embed_dim, out_features=embed_dim)
 
 
-
-
-
         self.spatial_embed = nn.Linear(1, embed_dim)
         self.temporal_embed = nn.Linear(1, embed_dim)
-
-        #self.temporal_proj = nn.Linear(self.history, 1, bias=False)
-        self.temporal_proj = nn.Sequential(
-            nn.Linear(self.history,embed_dim, bias=False),
-            nn.GELU(),
-            nn.Linear(embed_dim,1, bias=False)
-        )
 
 
 
@@ -138,6 +128,13 @@ class EDM(nn.Module):
 
         #self.var_agg = nn.MultiheadAttention(embed_dim, num_heads, batch_first=True)
         self.var_agg = CrossAttention(embed_dim, fused_attn=FusedAttn_option, num_heads=num_heads, qkv_bias=False,tensor_par_size = tensor_par_size, tensor_par_group = tensor_par_group)
+
+        # temporal aggregation: a learnable query and a single-layer cross attention
+        self.temporal_query = nn.Parameter(torch.zeros(1, 1, embed_dim), requires_grad=True)
+
+        self.temporal_agg = CrossAttention(embed_dim, fused_attn=FusedAttn_option, num_heads=num_heads, qkv_bias=False,tensor_par_size = tensor_par_size, tensor_par_group = tensor_par_group)
+
+
         
         self.pos_embed = nn.Parameter(
             torch.zeros(1, self.num_patches, embed_dim), requires_grad=learn_pos_emb
@@ -256,6 +253,33 @@ class EDM(nn.Module):
             var_map[var] = idx
             idx += 1
         return var_embed, var_map
+
+
+
+    def aggregate_temporal(self, x: torch.Tensor):
+        """
+        x: B,History (or 1), L, D
+        """
+        b, h, l, _ = x.shape
+
+        x = torch.einsum("bhld->blhd", x)
+        x = x.flatten(0, 1)  # B*L, H, D
+
+        temporal_query = self.temporal_query.expand(x.shape[0], -1, -1).contiguous()  #B*L, 1, D
+
+        x = self.temporal_agg(temporal_query, x)  # B*L, 1 , D, where 1 is the aggregated temporal
+
+        x = x.squeeze()   #B*L, D
+
+        if self.tensor_par_size >1:
+
+            src_rank = dist.get_rank() - dist.get_rank(group=self.tensor_par_group)
+            x= F_Identity_B_Broadcast(x, src_rank, group=self.tensor_par_group)  #must do the backward broadcast because of the randomneess of dropout
+
+        x = x.unflatten(dim=0, sizes=(b, l))  # B, L,  D
+
+        return x
+
 
 
 
@@ -407,29 +431,28 @@ class EDM(nn.Module):
         conditions = conditions + temporal_emb  # B, history, L, D
 
 
-        if dist.get_rank()==0:
-            print("conditions.shape after adding temporal embedding",conditions.shape,flush=True)
+        #if dist.get_rank()==0:
+        #    print("conditions.shape after adding temporal embedding",conditions.shape,flush=True)
 
 
         ###########################
         #concatenate the temporal history dimension
         ###########################
 
+        conditions = self.aggregate_temporal(conditions)  # [B,History, L, D] -> [B,  L, D]
+   
+        conditions = conditions.unsqueeze(dim=1)  #[B,1,L,D]
+
+
         # move time to last dim
-        conditions = conditions.permute(0, 2, 3, 1)  # [B, L, D, T]
+        #conditions = conditions.permute(0, 2, 3, 1)  # [B, L, D, T]
 
         # temporal aggregation
-        conditions = self.temporal_proj(conditions)  # [B, L, D, 1]
+        #conditions = self.temporal_proj(conditions)  # [B, L, D, 1]
 
 
         # move time dimension back
-        conditions = conditions.permute(0, 3, 1, 2)  # [B,1, L, D]
-
-
-
-        if dist.get_rank()==0:
-            print("after temporal aggregation. conditions.shape",conditions.shape,flush=True)
-
+        #conditions = conditions.permute(0, 3, 1, 2)  # [B,1, L, D]
 
 
 
@@ -504,21 +527,21 @@ class EDM(nn.Module):
         #add temporal emb for cinx
         ######################
 
-        if dist.get_rank()==0:
-            print("time_steps are",time_steps,"time_steps[-1]",time_steps[-1],flush=True)
+        #if dist.get_rank()==0:
+        #    print("time_steps are",time_steps,"time_steps[-1]",time_steps[-1],flush=True)
 
         temporal_emb = self.temporal_embed(time_steps[-1].reshape(1,1)).unsqueeze(0).unsqueeze(2)  # [1,1,1, D]
 
         
-        if dist.get_rank()==0:
-            print("temporal_emb shape for cinx",temporal_emb.shape,flush=True)
+        #if dist.get_rank()==0:
+        #    print("temporal_emb shape for cinx",temporal_emb.shape,flush=True)
 
 
         cinx = cinx + temporal_emb  # B, 1, L, D
 
 
-        if dist.get_rank()==0:
-            print("cinx.shape after adding temporal embedding",cinx.shape,flush=True)
+        #if dist.get_rank()==0:
+        #    print("cinx.shape after adding temporal embedding",cinx.shape,flush=True)
 
 
 
@@ -616,8 +639,8 @@ class EDM(nn.Module):
         #if dist.get_rank()==0:
         #    print("after separation cinx.shape",cinx.shape,"cond.shape",cond.shape,flush=True)
 
-        if dist.get_rank()==0:
-            print("cinx.dtype",cinx.dtype,"conditions.dtype",conditions.dtype,"noise_emb.dtype",noise_emb.dtype,flush=True)
+        #if dist.get_rank()==0:
+        #    print("cinx.dtype",cinx.dtype,"conditions.dtype",conditions.dtype,"noise_emb.dtype",noise_emb.dtype,flush=True)
 
         for blk in self.blocks:
             cinx = blk(cinx,conditions,noise_emb)
@@ -675,7 +698,6 @@ class EDM(nn.Module):
 
         ## ---- conv baseline from cinx  ----
         path2_result = self.residual_connection(cinx.squeeze(dim=1))     
-
 
 
         #compress data

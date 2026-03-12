@@ -1,8 +1,8 @@
 #-----------   TRAINER  -------------------------------------------------------
 trainer:
   max_epochs: 300
-  checkpoint: "./checkpoints/bayes-cast/interm_epoch_70.ckpt"
-  pretrain: 
+  checkpoint:
+  pretrain: "./checkpoints/bayes-cast/multi_variables/ERA5_1.0_patch_6_180m_multi_8_c.ckpt" 
   batch_size: 8
   buffer_size: 200
   num_workers: 2
@@ -12,20 +12,20 @@ trainer:
 
 #----------  Parallelism and Efficient Computing -------------------------------
 parallelism:
-  fsdp: 16
-  simple_ddp: 4
+  fsdp: 8
+  simple_ddp: 16
   tensor_par: 1
 
 
 ### Tiling
 tiling:
-  do_tiling: False
-  div: 4
-  overlap: 12
+  do_tiling: True
+  div: 2
+  overlap: 18
 
 ###Reslim Input Data Compression
 compression:
-  compress_ratio: 2
+  compress_ratio: 1
 
 
 #------------   EDM Specific Hyperparameters -----------------------------------
@@ -36,7 +36,7 @@ EDM_hyper:
 # ---------------------------- MODEL -------------------------------------------
 model:
   preset: edm
-  lr: 2e-4
+  lr: 5e-5
   weight_decay: 1e-5
   beta_1: 0.9
   beta_2: 0.99
@@ -66,7 +66,7 @@ data:
   }
   history: {
      #'PRISM': 2,
-     'ERA5_1': 2,
+     'ERA5_1': 8,
      #'HRRR': 2,
   }
   window: {
@@ -253,12 +253,12 @@ data:
 
   dict_out_variables: {
     'ERA5_1':[
-#         "2m_temperature",
+        "2m_temperature",
 #        "total_precipitation_24hr",
 #        "2m_temperature_min",
         #"2m_temperature_max",
         "10m_u_component_of_wind",
-#        "10m_v_component_of_wind",
+        "10m_v_component_of_wind",
     ],
     'ERA5_2':[
       "total_precipitation_24hr",
@@ -290,7 +290,7 @@ data:
 
 
   var_weights: {
-    "2m_temperature": 1,
+    "2m_temperature": 2,
     "10m_u_component_of_wind": 1,
     "10m_v_component_of_wind": 1,
     "total_precipitation_24hr": 1,

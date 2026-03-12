@@ -239,6 +239,7 @@ class TileProcessor:
             coords.xi2t = self.xinp // self.div
             coords.xo1t = 0
             coords.xo2t = self.xout // self.div
+
         elif hindex == self.div - 1:
             coords.xi1t = self.left + self.right
             coords.xi2t = coords.xi1t + self.xinp // self.div
@@ -249,6 +250,10 @@ class TileProcessor:
             coords.xi2t = coords.xi1t + self.xinp // self.div
             coords.xo1t = self.left * self.hmul
             coords.xo2t = coords.xo1t + self.xout // self.div
+
+
+
+
 
         # Vertical internal coords
         if vindex == 0:
@@ -375,7 +380,7 @@ def edm_sampler(
 ):
 
     if torch.distributed.get_rank()==0:
-        print("num_steps",num_steps,"sigma_min",sigma_min,"sigma_max",sigma_max,"rho",rho,flush=True)
+        print("num_steps",num_steps,"sigma_min",sigma_min,"sigma_max",sigma_max,"rho",rho,"S_churn",S_churn,flush=True)
 
     # Time step discretization.
     #step_indices = torch.arange(num_steps, dtype=torch.float64, device=latents.device)
@@ -428,6 +433,7 @@ def process_single_tile(
     model,
     x_tile: torch.Tensor,
     y_tile: torch.Tensor,
+    latents: torch.Tensor,
     in_variables: List[str],
     out_variables: List[str],
     out_list: List[str],
@@ -445,7 +451,8 @@ def process_single_tile(
     sigma_min: float,
     sigma_max: float,
     rho: int,
-    num_steps: int
+    num_steps: int,
+    S_churn: int
 
 ) -> Dict[str, np.ndarray]:
     """Process a single tile and return the results."""
@@ -473,16 +480,11 @@ def process_single_tile(
     elif model_type == "edm":
         x_tile = x_tile.to(device, non_blocking=True)
 
-
         # Pick latents and labels.
-        batch_seeds = torch.tensor([0], device=device)
-        rnd = StackedRandomGenerator(device, batch_seeds)
         ppred_list = []
         for i in range(n_preds):
-            latents = rnd.randn([y_tile.size(dim=0),y_tile.size(dim=1),y_tile.shape[-2],y_tile.shape[-1]], device=device)
 
-
-            samples = edm_sampler(model, latents, x_tile, y_tile, in_variables,out_variables,sigma_min=sigma_min,sigma_max=sigma_max,num_steps=num_steps,rho=rho)	  
+            samples = edm_sampler(model, latents, x_tile, y_tile, in_variables,out_variables,sigma_min=sigma_min,sigma_max=sigma_max,num_steps=num_steps,rho=rho, S_churn=S_churn)	  
 
             samples = torch.squeeze(samples,dim=1)
 #            ppred = samples.detach().cpu().numpy()
@@ -508,27 +510,26 @@ def process_single_tile(
 
     print("flip?",should_flip_image(src),flush=True)
 
-    if should_flip_image(src):
-        if model_type == "edm":
-            for i in range(len(ppred_list)):
-#                ppred_list[i] = ppred_list[i][:,::-1,:]
-                ppred_list[i] = torch.flip(ppred_list[i], dims=[1]) 
+#    if should_flip_image(src):
+#        if model_type == "edm":
+#            for i in range(len(ppred_list)):
+##                ppred_list[i] = ppred_list[i][:,::-1,:]
+#                ppred_list[i] = torch.flip(ppred_list[i], dims=[1]) 
 
-            ppred = torch.stack(ppred_list)
-            img = img[:,:,::-1,:]
-            yy = yy[:,:,::-1,:]
-        else:
-            ppred = np.flip(ppred, 0)
-            img = np.flip(img, 0)
-            yy = np.flip(yy, 0)
+#            ppred = torch.stack(ppred_list)
+#            img = img[:,:,::-1,:]
+#            yy = yy[:,:,::-1,:]
+#        else:
+#            ppred = np.flip(ppred, 0)
+#            img = np.flip(img, 0)
+#            yy = np.flip(yy, 0)
 
         # Adjust coordinates for flipped images
-        coords = adjust_coords_for_flip(coords, processor)
+#        coords = adjust_coords_for_flip(coords, processor)
 
-    else:
-       ppred = ppred.unsqueeze(dim=1)
+#    else:
+    ppred = torch.stack(ppred_list)
  
-    print("out_channel",out_channel,"ppred.shape",ppred.shape,"img.shape",img.shape,"yy.shape",yy.shape,flush=True)
 
 
     #select ppred out_channel for visualization
@@ -541,96 +542,220 @@ def process_single_tile(
     return {"input": img, "prediction": ppred, "ground_truth": yy, "coords": coords}
 
 
-def adjust_coords_for_flip(
-    coords: TileCoordinates, processor: "TileProcessor"
-) -> TileCoordinates:
-    """Adjust coordinates after vertical image flip."""
-    # Adjust input tile extraction coordinates after flip
-    # Calculate flipped y-coordinates for tile extraction
-    tile_height_with_overlap = processor.yinp // processor.div + (
-        processor.top + processor.bottom
-    )
-    yi2tp = tile_height_with_overlap - coords.yi1t
-    yi1tp = tile_height_with_overlap - coords.yi2t
-    coords.yi1t = yi1tp
-    coords.yi2t = yi2tp
+def make_blend_mask(H, W,
+                    overlap_top,
+                    overlap_bottom,
+                    overlap_left,
+                    overlap_right):
+    """
+    Create 2D smooth blending mask using separable cosine ramps.
 
-    # Calculate flipped y-coordinates for result placement
-    yi2rp = processor.yinp - coords.yi1r
-    yi1rp = processor.yinp - coords.yi2r
-    coords.yi1r = yi1rp
-    coords.yi2r = yi2rp
+    Overlaps are in pixels.
+    """
 
-    # Adjust output tile extraction coordinates after flip
-    output_tile_height_with_overlap = (
-        processor.yout // processor.div
-        + (processor.top + processor.bottom) * processor.vmul
-    )
-    yo2tp = output_tile_height_with_overlap - coords.yo1t
-    yo1tp = output_tile_height_with_overlap - coords.yo2t
-    coords.yo1t = yo1tp
-    coords.yo2t = yo2tp
+    mask = np.ones((H, W), dtype=np.float32)
 
-    yo2rp = processor.yout - coords.yo1r
-    yo1rp = processor.yout - coords.yo2r
-    coords.yo1r = yo1rp
-    coords.yo2r = yo2rp
+    # ---- Vertical ramp (top) ----
+    if overlap_top > 0:
+        y = np.linspace(0, np.pi/2, overlap_top)
+        taper = np.sin(y) ** 2
 
-    return coords
 
+        mask[:overlap_top, :] *= taper[:, None]
+
+    # ---- Vertical ramp (bottom) ----
+    if overlap_bottom > 0:
+        y = np.linspace(0, np.pi/2, overlap_bottom)
+        taper = np.sin(y) ** 2
+        mask[-overlap_bottom:, :] *= taper[::-1, None]
+
+    # ---- Horizontal ramp (left) ----
+    if overlap_left > 0:
+        x = np.linspace(0, np.pi/2, overlap_left)
+        taper = np.sin(x) ** 2
+        mask[:, :overlap_left] *= taper[None, :]
+
+    # ---- Horizontal ramp (right) ----
+    if overlap_right > 0:
+        x = np.linspace(0, np.pi/2, overlap_right)
+        taper = np.sin(x) ** 2
+        mask[:, -overlap_right:] *= taper[None, ::-1]
+
+    return mask
+
+
+
+#def make_blend_mask(h, w, overlap_y, overlap_x):
+#    """
+#    Cosine blending mask.
+#    Flat center, smooth ramp in overlap.
+#    """
+#    mask = np.ones((h, w), dtype=np.float32)
+
+#    if overlap_y > 0:
+#        ramp_y = np.hanning(overlap_y * 2)
+#        mask[:overlap_y, :] *= ramp_y[:overlap_y][:, None]
+#        mask[-overlap_y:, :] *= ramp_y[-overlap_y:][:, None]
+
+#    if overlap_x > 0:
+#        ramp_x = np.hanning(overlap_x * 2)
+#        mask[:, :overlap_x] *= ramp_x[:overlap_x][None, :]
+#        mask[:, -overlap_x:] *= ramp_x[-overlap_x:][None, :]
+
+#    return mask
 
 def stitch_tiles(
-    tiles: List[Dict[str, Any]], processor: TileProcessor, has_ground_truth: bool, model_type: str, n_preds: int, n_conditions: int
-) -> Dict[str, np.ndarray]:
-    """Stitch tiles together into complete images.
-
-    Reconstructs full image from processed tiles, handling overlap regions.
+    tiles,
+    processor,
+    has_ground_truth,
+    model_type,
+    n_preds,
+    n_conditions,
+    n_channels,
+):
     """
-    # Initialize output arrays
-    if model_type == "downscaling":
-        inputs = np.zeros((processor.yinp, processor.xinp), dtype=np.float32)
-        preds = np.zeros((processor.yout, processor.xout), dtype=np.float32)
-    elif model_type == "edm":
-        inputs = np.zeros((n_conditions, processor.yinp, processor.xinp), dtype=np.float32)
-        preds = np.zeros((n_preds, processor.yout, processor.xout), dtype=np.float32)
+    Proper overlap-aware cosine blending stitching.
+    """
+
+    # Output accumulators
+    preds_accum = np.zeros(
+        (n_preds, n_channels, processor.yout, processor.xout), dtype=np.float32
+    )
+    weight_accum = np.zeros(
+        (processor.yout, processor.xout), dtype=np.float32
+    )
+
+    inputs = np.zeros(
+        (n_conditions, processor.yinp, processor.xinp), dtype=np.float32
+    )
+
+
+
     groundtruths = None
-
     if has_ground_truth:
-        groundtruths = np.zeros((processor.yout, processor.xout), dtype=np.float32)
+        groundtruths = np.zeros(
+            (processor.yout, processor.xout), dtype=np.float32
+        )
 
-    # Place each tile in the correct position
+    # Compute overlap in output resolution
+    overlap_y = processor.top * processor.vmul
+    overlap_x = processor.left * processor.hmul
+
+
+
+
+
     for tile_data in tiles:
         coords = tile_data["coords"]
 
-        # Place input
-        if model_type == "downscaling":
-            inputs[coords.yi1r : coords.yi2r, coords.xi1r : coords.xi2r] = tile_data[
-                "input"
-            ][coords.yi1t : coords.yi2t, coords.xi1t : coords.xi2t]
-            preds[coords.yo1r : coords.yo2r, coords.xo1r : coords.xo2r] = tile_data[
-                "prediction"
-            ][coords.yo1t : coords.yo2t, coords.xo1t : coords.xo2t]
-        elif model_type == "edm":
-            inputs[:, coords.yi1r : coords.yi2r, coords.xi1r : coords.xi2r] = tile_data[
-                "input"
-            ][:, coords.yi1t : coords.yi2t, coords.xi1t : coords.xi2t]
-            preds[:, coords.yo1r : coords.yo2r, coords.xo1r : coords.xo2r] = tile_data[
-                "prediction"
-            ][:, coords.yo1t : coords.yo2t, coords.xo1t : coords.xo2t]
+        # FULL tile prediction (no cropping!)
+        tile_pred = tile_data["prediction"]  # shape: [n_preds, channels. H_tile, W_tile]
 
-        # Place ground truth if available
-        if has_ground_truth and groundtruths is not None:
-            groundtruths[coords.yo1r : coords.yo2r, coords.xo1r : coords.xo2r] = (
-                tile_data["ground_truth"][
-                    coords.yo1t : coords.yo2t, coords.xo1t : coords.xo2t
-                ]
-            )
+        tile_h = tile_pred.shape[2]
+        tile_w = tile_pred.shape[3]
 
-    return {"input": inputs, "prediction": preds, "ground_truth": groundtruths}
+
+
+        # Build blending mask for this tile
+        blend_mask = make_blend_mask(
+            tile_h, tile_w, overlap_top=overlap_y, overlap_bottom=overlap_y,overlap_left= overlap_x,overlap_right=overlap_x
+        )
+
+
+
+
+
+        # Global placement coordinates (WITH overlap)
+        y1, y2 = coords.yo1, coords.yo2
+        x1, x2 = coords.xo1, coords.xo2
+
+
+
+
+
+        # Accumulate weighted predictions
+        preds_accum[:,:, y1:y2, x1:x2] += (
+            tile_pred * blend_mask[None, None, :, :]
+        )
+
+        weight_accum[y1:y2, x1:x2] += blend_mask
+
+        # Input (optional, no blending usually needed)
+        inputs[:, coords.yi1:coords.yi2, coords.xi1:coords.xi2] = (
+            tile_data["input"][0]
+        )
+
+        if has_ground_truth:
+            groundtruths[y1:y2, x1:x2] = tile_data["ground_truth"][0, 0]
+
+    # Normalize blended output
+    preds = preds_accum / (weight_accum[None, None, :, :] + 1e-8)
+
+    return {
+        "input": inputs,
+        "prediction": preds,
+        "ground_truth": groundtruths,
+    }
+
+
+
+#def stitch_tiles(
+#    tiles: List[Dict[str, Any]], processor: TileProcessor, has_ground_truth: bool, model_type: str, n_preds: int, n_conditions: int
+#) -> Dict[str, np.ndarray]:
+#    """Stitch tiles together into complete images.
+#
+#    Reconstructs full image from processed tiles, handling overlap regions.
+#    """
+#    # Initialize output arrays
+#    if model_type == "downscaling":
+#        inputs = np.zeros((processor.yinp, processor.xinp), dtype=np.float32)
+#        preds = np.zeros((processor.yout, processor.xout), dtype=np.float32)
+#    elif model_type == "edm":
+#        inputs = np.zeros((n_conditions, processor.yinp, processor.xinp), dtype=np.float32)
+#        preds = np.zeros((n_preds, processor.yout, processor.xout), dtype=np.float32)
+#    groundtruths = None
+
+#    if has_ground_truth:
+#        groundtruths = np.zeros((processor.yout, processor.xout), dtype=np.float32)
+
+#    # Place each tile in the correct position
+#    for tile_data in tiles:
+#        coords = tile_data["coords"]
+
+#        # Place input
+#        if model_type == "downscaling":
+#            inputs[coords.yi1r : coords.yi2r, coords.xi1r : coords.xi2r] = tile_data[
+#                "input"
+#            ][coords.yi1t : coords.yi2t, coords.xi1t : coords.xi2t]
+#            preds[coords.yo1r : coords.yo2r, coords.xo1r : coords.xo2r] = tile_data[
+#                "prediction"
+#            ][coords.yo1t : coords.yo2t, coords.xo1t : coords.xo2t]
+#        elif model_type == "edm":
+            
+#            print("tile_data['input'].shape",tile_data["input"].shape,"tile_data['prediction'].shape",tile_data["prediction"].shape,"tile_data['ground_truth'].shape",tile_data["ground_truth"].shape,flush=True)
+#            print("yi1r",coords.yi1r,"yi2r",coords.yi2r,"yi1t",coords.yi1t,"yi2t",coords.yi2t,flush=True)
+
+
+#            inputs[:, coords.yi1r : coords.yi2r, coords.xi1r : coords.xi2r] = (tile_data[
+#                "input"
+#            ][0,:, coords.yi1t : coords.yi2t, coords.xi1t : coords.xi2t])
+#            preds[:, coords.yo1r : coords.yo2r, coords.xo1r : coords.xo2r] = tile_data[
+#                "prediction"
+#            ][:, coords.yo1t : coords.yo2t, coords.xo1t : coords.xo2t]
+
+#        # Place ground truth if available
+#        if has_ground_truth and groundtruths is not None:
+#            groundtruths[coords.yo1r : coords.yo2r, coords.xo1r : coords.xo2r] = (
+#                tile_data["ground_truth"][
+#                    0,0,coords.yo1t : coords.yo2t, coords.xo1t : coords.xo2t
+#                ]
+#            )
+
+#    return {"input": inputs, "prediction": preds, "ground_truth": groundtruths}
 
 
 def save_visualization(
-    images: Dict[str, np.ndarray], config: VisualizationConfig, rank: int = 0, model_type: str = "downscaling", n_preds: int = 3, variable: str = "total_precipitation_24hr", n_conditions: int = 2, index: int=0
+    images: Dict[str, np.ndarray], config: VisualizationConfig, rank: int = 0, model_type: str = "downscaling", n_preds: int = 3, variable: str = "total_precipitation_24hr", n_conditions: int = 2, index: int=0, out_channel: int=0
 ) -> None:
     """Save visualization images and numpy arrays.
 
@@ -670,6 +795,7 @@ def save_visualization(
         for i in range(n_conditions):
             img_min = np.min(images["input"][i])
             img_max = np.max(images["input"][i])
+
             fig = plt.figure(
                 figsize=(
                     images["input"][i].shape[1] / config.figure_dpi,
@@ -691,15 +817,15 @@ def save_visualization(
 
             fig = plt.figure(
                 figsize=(
-                    images["prediction"][i].shape[1] / config.figure_dpi,
-                    images["prediction"][i].shape[0] / config.figure_dpi,
+                    images["prediction"][i,out_channel].shape[1] / config.figure_dpi,
+                    images["prediction"][i,out_channel].shape[0] / config.figure_dpi,
                 ),
                 dpi  = config.figure_dpi
             )
             ax = fig.add_axes([0,0,1,1])
             ax.axis("off")
 
-            ax.imshow(images["prediction"][i], cmap=config.colormap, vmin=img_min, vmax=img_max)
+            ax.imshow(images["prediction"][i,out_channel], cmap=config.colormap, vmin=img_min, vmax=img_max)
             plt.savefig("GPU"+str(torch.distributed.get_rank())+"step_"+str(index)+"_prediction_"+variable+"_sample_"+str(i)+".png")
             plt.close(fig)
 
@@ -757,6 +883,43 @@ def compute_metrics(
 
 
 
+def process_single_tile_post_sampling(
+    x_tile,
+    y_tile,
+    ppred_samples,
+    in_channel,
+    out_channel,
+    in_transform,
+    out_transform,
+    coords,
+):
+    """
+    ppred_samples: [n_preds, B, C, H, W]
+    """
+
+    # ---- Extract input ----
+    img = x_tile[:, :, in_channel, :, :]
+    img = in_transform(img)
+    img = img.detach().cpu().numpy()
+
+    # ---- Extract GT ----
+    yy = y_tile[:, out_channel:(out_channel+1), :, :]
+    yy = out_transform(yy)
+    yy = yy.detach().cpu().numpy()
+
+    # ---- Extract prediction ----
+    ppred = ppred_samples[:, 0, :, :, :]
+    ppred = out_transform(ppred)
+    ppred = ppred.detach().cpu().numpy()
+
+    return {
+        "input": img,
+        "prediction": ppred,
+        "ground_truth": yy,
+        "coords": coords,
+    }
+
+
 
 def autoregressive(
     mm,
@@ -783,6 +946,7 @@ def autoregressive(
     sigma_max = 80,
     rho = 7,
     num_steps= 18,
+    S_churn = 0,
     config: Optional[VisualizationConfig] = None,
 ):
     """Main visualization function with tiling support."""
@@ -823,34 +987,33 @@ def autoregressive(
     processor = TileProcessor(div, overlap, (yinp, xinp), (yout, xout), 1)
 
     # Load test sample
-    x, y, adj_index, (in_variables, out_variables) = load_test_sample(dm_vis, index)
+    if prev_out is None:
+    ## first step. load real conditions
+        x, y, adj_index, (in_variables, out_variables) = load_test_sample(dm_vis, index)
+    else:
+    ## not the first step
+        x = prev_out[1].clone()
+        _, y, adj_index, (in_variables, out_variables) = load_test_sample(dm_vis,index)
 
-    if dist.get_rank()==0:
-        print("index is ",index,"window",window,"x.shape",x.shape,"y.shape",y.shape,"in_channel",in_channel,"out_channel",out_channel,"(prev_out is None)",(prev_out is None),flush=True) 
+    #if dist.get_rank()==0:
+    #    print("index is ",index,"window",window,"x.shape",x.shape,"y.shape",y.shape,"in_channel",in_channel,"out_channel",out_channel,"(prev_out is None)",(prev_out is None),flush=True) 
 
+    #### autoregressive condition update #####
+    if prev_out is not None:
+        #prev_out dimension is [batch, channels, H, W]
+        new_frame = prev_out[0].copy()
 
-    if index == (start_idx+window):
-        print("start replacing prev_out[1].shape",prev_out[1].shape,flush=True)
         if should_flip_image(src):
-            temp = np.flip(prev_out[1],0).copy()
-            print("after np.flip shape",temp.shape,flush=True)
-        else:
-            temp = prev_out[1].copy()
+            new_frame = np.flip(new_frame,1).copy()           
 
-        x[:,1,in_channel,:,:]= torch.from_numpy(temp).detach()      
+        new_frame = torch.from_numpy(new_frame).to(x.device)
 
-    elif index > (start_idx+window):
-        print("start replacing prev_out[0].shape",prev_out[0].shape,"prev_out[1].shape",prev_out[1].shape,flush=True)
-        if should_flip_image(src):
-            temp0 = prev_out[0].copy()
-            temp1 = np.flip(prev_out[1],0).copy()
-            print("only flip temp1 np.flip shape",temp1.shape,flush=True)
-        else:
-            temp0 = prev_out[0].copy()
-            temp1 = prev_out[1].copy()
+        #### shift conditions left ######
+        if n_conditions > 1:
+            x[:,:-1,:,:,:] = x[:,1:,:,:,:].clone()
 
-        x[:,0,in_channel,:,:]= torch.from_numpy(temp0).detach()      
-        x[:,1,in_channel,:,:]= torch.from_numpy(temp1).detach()      
+        #### insert new predictions at newest slot ######
+        x[:,-1,3:,:,:] = new_frame
 
 
     if dist.get_rank()==0:
@@ -860,44 +1023,77 @@ def autoregressive(
 
     # Process tiles in a grid pattern
     tiles = []
+    #define global latents
+
+    batch_seeds = torch.arange(index * 100,
+                           index * 100 + n_preds,
+                           device=device)
+
+    rnd = StackedRandomGenerator(device, batch_seeds)
+
+    global_latents_all = rnd.randn(
+        [n_preds,
+        y.size(0),      # batch
+        y.size(1),      # channel
+        y.shape[-2],    # H
+        y.shape[-1]],   # W
+        device=device
+    )
+
+
+
     for vindex in range(div):  # Vertical tile index
         for hindex in range(div):  # Horizontal tile index
             # Get tile coordinates with overlap handling
             coords = processor.get_tile_coordinates(hindex, vindex)
 
             # Extract tile data from full tensors
-            # x_tile: [batch, channels, height, width] for input
-            x_tile = x[:, :, coords.yi1 : coords.yi2, coords.xi1 : coords.xi2]
-            x_tile = torch.squeeze(x_tile, dim = 2)
+            # x_tile: [batch,conditions, channels, height, width] for input
+            x_tile = x[:, :, :, coords.yi1 : coords.yi2, coords.xi1 : coords.xi2]
+            #x_tile = torch.squeeze(x_tile, dim = 2)
             # y_tile: Ground truth at higher resolution
             y_tile = y[:, :, coords.yo1 : coords.yo2, coords.xo1 : coords.xo2]
 
 
+            # Collect predictions from each sample
+            ppred_samples = []
 
-            # Process tile
-            tile_result = process_single_tile(
+            for sample_id in range(n_preds):
+
+                latents = global_latents_all[sample_id, :,:, coords.yo1 : coords.yo2, coords.xo1 : coords.xo2]
+
+
+
+                samples = edm_sampler(
                 mm,
+                latents,
                 x_tile,
                 y_tile,
                 in_variables,
                 out_variables,
-                out_list,
-                in_channel,
-                out_channel,
-                in_transform,
-                out_transform,
-                device,
-                src,
-                adj_index,
-                coords,
-                processor,
-                model_type,
-                n_preds,
-                sigma_min,
-                sigma_max,
-                rho,
-                num_steps
+                sigma_min=sigma_min,
+                sigma_max=sigma_max,
+                num_steps=num_steps,
+                rho=rho,
+                S_churn=S_churn
+                )
 
+
+                ppred_samples.append(samples)
+
+            ppred_samples = torch.stack(ppred_samples)  # [n_preds, B, C, H, W]
+ 
+           
+
+            tile_result = process_single_tile_post_sampling(
+            x_tile,
+            y_tile,
+            ppred_samples,
+            in_channel,
+            out_channel,
+            in_transform,
+            out_transform,
+            coords,
             )
    
 
@@ -912,7 +1108,16 @@ def autoregressive(
         has_ground_truth = True
     else:
         has_ground_truth = dm.inp_root_dir != dm.out_root_dir
-    images = stitch_tiles(tiles, processor, has_ground_truth, model_type, n_preds, n_conditions)
+    images = stitch_tiles(tiles, processor, has_ground_truth, model_type, n_preds, n_conditions, y.size(1))
+
+    print("images[prediction].shape",images["prediction"].shape,flush=True)
+
+
+    if should_flip_image(src):
+        images["prediction"] = np.flip(images["prediction"], axis=2)
+        images["input"] = np.flip(images["input"], axis=1)
+        if images["ground_truth"] is not None:
+            images["ground_truth"] = np.flip(images["ground_truth"], axis=0)
 
     # Log information
     if dist.get_rank() == 0:
@@ -926,7 +1131,7 @@ def autoregressive(
         )
 
     # Save visualizations
-    save_visualization(images, config, dist.get_rank(), model_type, n_preds, variable, n_conditions,index)
+    save_visualization(images, config, dist.get_rank(), model_type, n_preds, variable, n_conditions,index,out_channel)
 
     # Compute metrics if requested
     if config.compute_metrics and has_ground_truth:
@@ -941,7 +1146,7 @@ def autoregressive(
                 )
         elif model_type == "edm":
             for i in range(n_preds):
-                metrics = compute_metrics(images["prediction"][i], images["ground_truth"])
+                metrics = compute_metrics(images["prediction"][i,out_channel], images["ground_truth"])
                 if dist.get_rank() == 0:
                     logger.info(
                         f"Metrics - PSNR: {metrics['psnr']:.4f}, SSIM: {metrics['ssim']:.4f}"
@@ -965,192 +1170,13 @@ def autoregressive(
                     f"img.shape {images['input'].shape}, min {images['input'].min()}, max {images['input'].max()}"
                 )
                 print(
-                    f"ppred.shape {images['prediction'][i].shape}, min {images['prediction'][i].min()}, max {images['prediction'][i].max()}"
+                    f"ppred.shape {images['prediction'][i].shape}, min {images['prediction'][i,out_channel].min()}, max {images['prediction'][i,out_channel].max()}"
                 )
 
-    if index == start_idx:
-        return [None,images["prediction"][0]]  # Returns None to match original API
-    else:
-        return [x[0,1,in_channel,:,:].numpy(),images["prediction"][0]]
+    return [images["prediction"][0], x]  # Returns None to match original API
 
 
 
-
-def visualize_at_index_edm(
-    mm,
-    dm,
-    dm_vis,
-    out_list,
-    in_transform,
-    out_transform,
-    variable,
-    src,
-    device,
-    div,
-    overlap,
-    index=0,
-    tensor_par_size=1,
-    tensor_par_group=None,
-    model_type = "edm",
-    n_preds = 3,
-    n_conditions = 2,
-    sigma_min = 0.002,
-    sigma_max = 80,
-    rho = 7,
-    num_steps= 18,
-    config: Optional[VisualizationConfig] = None,
-):
-    """Main visualization function with tiling support."""
-    if config is None:
-        config = VisualizationConfig()
-        config.figure_dpi = 1
-        config.save_numpy = False
-        #config.compute_metrics = False
-    
-    # Setup visualization parameters
-    lat, lon = dm.get_lat_lon()
-    extent = [
-        lon.min(),
-        lon.max(),
-        lat.min(),
-        lat.max(),
-    ]  # Geographic extent for plotting
-    out_channel = dm.out_vars.index(variable)  # Index of variable in output channels
-    in_channel = dm.in_vars.index(variable)  # Index of variable in input channels
-
-    # Calculate image dimensions based on data and model configuration
-    yout = len(lat)  # Output height from latitude points
-    xout = len(lon)  # Output width from longitude points
-
-    ## When input and output directories are same, we need to scale output dimensions
-    #if dm.inp_root_dir == dm.out_root_dir:
-    #    yout = yout * mm.superres_mag
-    #    xout = xout * mm.superres_mag
-
-    ## Input dimensions are always lower resolution
-    #yinp = yout // mm.superres_mag  # Input height
-    #xinp = xout // mm.superres_mag  # Input width
-    yinp = yout
-    xinp = xout
-
-    # Initialize tile processor
-    #processor = TileProcessor(div, overlap, (yinp, xinp), (yout, xout), mm.superres_mag)
-    processor = TileProcessor(div, overlap, (yinp, xinp), (yout, xout), 1)
-
-    # Load test sample
-    x, y, adj_index, (in_variables, out_variables) = load_test_sample(dm_vis, index)
-
-    # Process tiles in a grid pattern
-    tiles = []
-    for vindex in range(div):  # Vertical tile index
-        for hindex in range(div):  # Horizontal tile index
-            # Get tile coordinates with overlap handling
-            coords = processor.get_tile_coordinates(hindex, vindex)
-
-            # Extract tile data from full tensors
-            # x_tile: [batch, channels, height, width] for input
-            x_tile = x[:, :, coords.yi1 : coords.yi2, coords.xi1 : coords.xi2]
-            x_tile = torch.squeeze(x_tile, dim = 2)
-            # y_tile: Ground truth at higher resolution
-            y_tile = y[:, :, coords.yo1 : coords.yo2, coords.xo1 : coords.xo2]
-
-
-
-            # Process tile
-            tile_result = process_single_tile(
-                mm,
-                x_tile,
-                y_tile,
-                in_variables,
-                out_variables,
-                out_list,
-                in_channel,
-                out_channel,
-                in_transform,
-                out_transform,
-                device,
-                src,
-                adj_index,
-                coords,
-                processor,
-                model_type,
-                n_preds,
-                sigma_min,
-                sigma_max,
-                rho,
-                num_steps
-
-            )
-   
-
-            tiles.append(tile_result)
-
-            if config.verbose:
-                logger.info(f"Processed tile {vindex},{hindex}")
-
-    # Stitch processed tiles back into full images
-    # Ground truth exists when input and output directories differ
-    if model_type == "edm":
-        has_ground_truth = True
-    else:
-        has_ground_truth = dm.inp_root_dir != dm.out_root_dir
-    images = stitch_tiles(tiles, processor, has_ground_truth, model_type, n_preds, n_conditions)
-
-    # Log information
-    if dist.get_rank() == 0:
-        logger.info(
-            f"Input shape: {images['input'].shape}, "
-            f"range: [{images['input'].min():.4f}, {images['input'].max():.4f}]"
-        )
-        logger.info(
-            f"Prediction shape: {images['prediction'].shape}, "
-            f"range: [{images['prediction'].min():.4f}, {images['prediction'].max():.4f}]"
-        )
-
-    # Save visualizations
-    save_visualization(images, config, dist.get_rank(), model_type, n_preds, variable, n_conditions,index)
-
-    # Compute metrics if requested
-    if config.compute_metrics and has_ground_truth:
-        if model_type == "downscaling":
-            metrics = compute_metrics(images["prediction"], images["ground_truth"])
-            if dist.get_rank() == 0:
-                logger.info(
-                    f"Metrics - PSNR: {metrics['psnr']:.4f}, SSIM: {metrics['ssim']:.4f}"
-                )
-                print(
-                    f"Goodness of fit: PSNR {metrics['psnr']:.6f}, SSIM {metrics['ssim']:.6f}"
-                )
-        elif model_type == "edm":
-            for i in range(n_preds):
-                metrics = compute_metrics(images["prediction"][i], images["ground_truth"])
-                if dist.get_rank() == 0:
-                    logger.info(
-                        f"Metrics - PSNR: {metrics['psnr']:.4f}, SSIM: {metrics['ssim']:.4f}"
-                    )
-                    print(
-                        f"Goodness of fit: PSNR {metrics['psnr']:.6f}, SSIM {metrics['ssim']:.6f}"
-                    )
-
-    # Print shape info for backward compatibility with original code
-    if dist.get_rank() == 0:
-        if model_type == "downscaling":
-            print(
-                f"img.shape {images['input'].shape}, min {images['input'].min()}, max {images['input'].max()}"
-            )
-            print(
-                f"ppred.shape {images['prediction'].shape}, min {images['prediction'].min()}, max {images['prediction'].max()}"
-            )
-        elif model_type == "edm":
-            for i in range(n_preds):
-                print(
-                    f"img.shape {images['input'].shape}, min {images['input'].min()}, max {images['input'].max()}"
-                )
-                print(
-                    f"ppred.shape {images['prediction'][i].shape}, min {images['prediction'][i].min()}, max {images['prediction'][i].max()}"
-                )
-
-    return None  # Returns None to match original API
 
 
 # Backward compatibility functions - maintain API compatibility with original code
