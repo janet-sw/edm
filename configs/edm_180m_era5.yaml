@@ -1,10 +1,10 @@
 #-----------   TRAINER  -------------------------------------------------------
 trainer:
-  max_epochs: 300
-  checkpoint:
-  pretrain: "./checkpoints/bayes-cast/multi_variables/ERA5_1.0_patch_6_180m_multi_8_c.ckpt" 
+  max_epochs: 100
+  checkpoint: /lustre/orion/csc662/proj-shared/janet/forecasting/edm/interm_epoch_15.ckpt 
+  pretrain:
   batch_size: 8
-  buffer_size: 200
+  buffer_size: 100
   num_workers: 2
   data_type: float32
   gpu_type: "amd" #amd or nvidia or leave it empty
@@ -19,7 +19,7 @@ parallelism:
 
 ### Tiling
 tiling:
-  do_tiling: True
+  do_tiling: False
   div: 2
   overlap: 18
 
@@ -43,7 +43,7 @@ model:
   warmup_epochs: 2
   warmup_start_lr: 1e-7
   eta_min: 1e-8
-  patch_size: 6
+  patch_size: 4
   embed_dim: 1024
   depth: 8
   decoder_depth: 4
@@ -78,8 +78,8 @@ data:
     #'HRRR': "/lustre/orion/world-shared/csc662/jyc/data/hrrr_v1/0.05_deg/",
 
 ## (25/03/09) new variable names
-#    'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/",
-    'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/1.0_deg/",
+   'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/",
+    # 'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/1.0_deg/",
 #    'PRISM': "/lustre/orion/lrn036/world-shared/data/superres/prism/10.0_arcmin",
 #    'DAYMET_1': "/lustre/orion/lrn036/world-shared/data/superres/daymet/10.0_arcmin",
 #    'DAYMET_2': "/lustre/orion/lrn036/world-shared/data/superres/daymet/2.0_arcmin",

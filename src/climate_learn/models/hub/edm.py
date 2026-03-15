@@ -773,4 +773,3 @@ class EDM(nn.Module):
         
         return D_x
 
-

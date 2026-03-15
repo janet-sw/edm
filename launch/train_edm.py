@@ -385,12 +385,11 @@ def save_prediction_png(
 
 
     # Save
-    pred_path = f"epoch_{epoch:03d}_batch_{batch_idx:03d}_pred.png"
-    gt_path   = f"epoch_{epoch:03d}_batch_{batch_idx:03d}_gt.png"
-    current_noisy_path   = f"epoch_{epoch:03d}_batch_{batch_idx:03d}_noisy_input.png"
-    conditions1_path   = f"epoch_{epoch:03d}_batch_{batch_idx:03d}_conditions1.png"
-    conditions2_path   = f"epoch_{epoch:03d}_batch_{batch_idx:03d}_conditions2.png"
-
+    pred_path = f"/ccs/home/janetw/diffusion/edm/launch/imgs/epoch_{epoch:03d}_batch_{batch_idx:03d}_pred.png"
+    gt_path   = f"/ccs/home/janetw/diffusion/edm/launch/imgs/epoch_{epoch:03d}_batch_{batch_idx:03d}_gt.png"
+    current_noisy_path   = f"/ccs/home/janetw/diffusion/edm/launch/imgs/epoch_{epoch:03d}_batch_{batch_idx:03d}_noisy_input.png"
+    conditions1_path   = f"/ccs/home/janetw/diffusion/edm/launch/imgs/epoch_{epoch:03d}_batch_{batch_idx:03d}_conditions1.png"
+    conditions2_path   = f"/ccs/home/janetw/diffusion/edm/launch/imgs/epoch_{epoch:03d}_batch_{batch_idx:03d}_conditions2.png"
 
 
 
@@ -784,7 +783,7 @@ def main(device):
 
     epoch_start = 0
 
-    cp_save_path = "checkpoints/bayes-cast"
+    cp_save_path = "/lustre/orion/csc662/proj-shared/janet/forecasting/edm"
 
     if data_type == "bfloat16":
         scaler = ShardedGradScaler(init_scale=8192, growth_interval=100)

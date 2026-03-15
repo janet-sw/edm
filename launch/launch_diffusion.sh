@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH -A lrn036
+#SBATCH -A csc662
 #SBATCH -J flash
 #SBATCH --nodes=16
 #SBATCH --gres=gpu:8
@@ -19,7 +19,7 @@
 
 
 
-source ~/miniconda3/etc/profile.d/conda.sh
+source /lustre/orion/csc662/proj-shared/janet/miniconda3/etc/profile.d/conda.sh
 
 
 module load PrgEnv-gnu
@@ -28,7 +28,7 @@ module load craype-accel-amd-gfx90a
 
 #module unload darshan-runtime
 module unload libfabric
-conda activate /lustre/orion/lrn036/world-shared/xf9/torch210
+conda activate orbit_main
 
 
 module load cray-mpich/8.1.31
@@ -57,7 +57,7 @@ export NCCL_SOCKET_IFNAME=hsn0        # NCCL/RCCL will use the high speed networ
 export TORCH_NCCL_HIGH_PRIORITY=1     # Use high priority stream for the NCCL/RCCL Communicator.
 export GPU_MAX_HW_QUEUES=2
 
-export NCCL_NET="AWS Libfabric"
+# export NCCL_NET="AWS Libfabric"
 
 export FI_CXI_RDV_PROTO=alt_read
 
@@ -111,7 +111,7 @@ export LD_PRELOAD=/lib64/libgcc_s.so.1:/usr/lib64/libstdc++.so.6
 
 
 time srun -n $((SLURM_JOB_NUM_NODES*8)) \
-python ./train_edm.py ../configs/edm_180m_era5.yaml
+python /ccs/home/janetw/diffusion/edm/launch/train_edm.py /ccs/home/janetw/diffusion/edm/configs/edm_180m_era5.yaml
 
 
 
