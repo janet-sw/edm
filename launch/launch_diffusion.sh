@@ -1,11 +1,11 @@
 #!/bin/bash
-#SBATCH -A csc662
+#SBATCH -A lrn036
 #SBATCH -J flash
-#SBATCH --nodes=16
+#SBATCH --nodes=2
 #SBATCH --gres=gpu:8
 #SBATCH --ntasks-per-node=8
 #SBATCH --cpus-per-task=7
-#SBATCH -t 01:30:00
+#SBATCH -t 01:40:00
 #SBATCH -q debug
 #SBATCH -o flash-%j.out
 #SBATCH -e flash-%j.out
@@ -111,7 +111,7 @@ export LD_PRELOAD=/lib64/libgcc_s.so.1:/usr/lib64/libstdc++.so.6
 
 
 time srun -n $((SLURM_JOB_NUM_NODES*8)) \
-python /ccs/home/janetw/diffusion/edm/launch/train_edm.py /ccs/home/janetw/diffusion/edm/configs/edm_180m_era5.yaml
+python /ccs/home/janetw/diffusion/edm/launch/train_edm.py /ccs/home/janetw/diffusion/edm/configs/edm_8m_era5.yaml
 
 
 

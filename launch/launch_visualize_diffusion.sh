@@ -16,7 +16,7 @@
 [ -z $JOBSIZE ] && JOBSIZE=$SLURM_JOB_NUM_NODES
 
 
-source ~/miniconda3/etc/profile.d/conda.sh
+source /lustre/orion/csc662/proj-shared/janet/miniconda3/etc/profile.d/conda.sh
 
 
 module load PrgEnv-gnu
@@ -25,7 +25,7 @@ module load craype-accel-amd-gfx90a
 
 #module unload darshan-runtime
 module unload libfabric
-conda activate /lustre/orion/lrn036/world-shared/xf9/torch210
+conda activate orbit_main
 
 
 module load cray-mpich/8.1.31
@@ -54,7 +54,7 @@ export NCCL_SOCKET_IFNAME=hsn0        # NCCL/RCCL will use the high speed networ
 export TORCH_NCCL_HIGH_PRIORITY=1     # Use high priority stream for the NCCL/RCCL Communicator.
 export GPU_MAX_HW_QUEUES=2
 
-export NCCL_NET="AWS Libfabric"
+# export NCCL_NET="AWS Libfabric"
 
 export FI_CXI_RDV_PROTO=alt_read
 
@@ -103,7 +103,16 @@ export LD_PRELOAD=/lib64/libgcc_s.so.1:/usr/lib64/libstdc++.so.6
 
 
 
-time srun -n $((SLURM_JOB_NUM_NODES*1)) python ./visualize_edm.py ../configs/edm_180m_era5.yaml --checkpoint ./checkpoints/bayes-cast/multi_variables/ERA5_1.0_patch_6_180m_multi_8_c.ckpt --index 0 --data_key ERA5_1 --variable 10m_u_component_of_wind --sigma_min 0.002 --sigma_max 80 --num_steps 50 --rho 7 --S_churn 2 --n_preds 1
+CONFIG=../configs/edm_8m_era5.yaml
+CKPT=/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=1/interm_epoch_49.ckpt
+
+time srun -n $((SLURM_JOB_NUM_NODES*1)) \
+python ./visualize_edm.py $CONFIG \
+	--checkpoint $CKPT \
+	--index 0 \
+	--data_key ERA5_1 \
+	--variable 10m_u_component_of_wind \
+	--sigma_min 0.002 --sigma_max 80 --num_steps 50 --rho 7 --S_churn 2 --n_preds 1
 
 
 #time srun -n $((SLURM_JOB_NUM_NODES*1)) python ./visualize_edm.py ../configs/edm_500m_HRRR_small_data.yaml --checkpoint checkpoints/bayes-cast/multi_variables/HRRR_0.1_patch_6_500m_multi_small_d_2_c.ckpt --index 0 --data_key HRRR --variable composite_reflectivity  --sigma_min 0.001 --sigma_max 80  --num_steps 50 --rho 7 --S_churn 2 --n_preds 1

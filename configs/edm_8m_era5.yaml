@@ -1,31 +1,31 @@
 #-----------   TRAINER  -------------------------------------------------------
 trainer:
-  max_epochs: 300
+  max_epochs: 100
   checkpoint: 
   pretrain: 
   batch_size: 24
   buffer_size: 300
   num_workers: 2
-  data_type: bfloat16
+  data_type: float32
   gpu_type: "amd" #amd or nvidia or leave it empty
   train_loss: "mse"
 
 #----------  Parallelism and Efficient Computing -------------------------------
 parallelism:
   fsdp: 8
-  simple_ddp: 4
+  simple_ddp: 2
   tensor_par: 1
 
 
 ### Tiling
 tiling:
-  do_tiling: True
+  do_tiling: False
   div: 2
   overlap: 18
 
 ###Reslim Input Data Compression
 compression:
-  compress_ratio: 1
+  compress_ratio: 2
 
 
 #------------   EDM Specific Hyperparameters -----------------------------------
@@ -43,7 +43,7 @@ model:
   warmup_epochs: 2
   warmup_start_lr: 1e-7
   eta_min: 1e-8
-  patch_size: 6
+  patch_size: 4
   embed_dim: 256
   depth: 6
   decoder_depth: 4
@@ -78,8 +78,8 @@ data:
     #'HRRR': "/lustre/orion/world-shared/csc662/jyc/data/hrrr_v1/0.05_deg/",
 
 ## (25/03/09) new variable names
-#    'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/",
-    'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/1.0_deg/",
+   'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/",
+    # 'ERA5_1': "/lustre/orion/lrn036/world-shared/data/superres/era5/1.0_deg/",
 #    'PRISM': "/lustre/orion/lrn036/world-shared/data/superres/prism/10.0_arcmin",
 #    'DAYMET_1': "/lustre/orion/lrn036/world-shared/data/superres/daymet/10.0_arcmin",
 #    'DAYMET_2': "/lustre/orion/lrn036/world-shared/data/superres/daymet/2.0_arcmin",

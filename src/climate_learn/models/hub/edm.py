@@ -62,11 +62,13 @@ class EDM(nn.Module):
         tensor_par_group = None,
         FusedAttn_option = FusedAttn.CK,
         sigma_data = 0.5,
-        compress_ratio = 1
+        compress_ratio = 1,
+        use_residual_path = True
     ):
 
         super().__init__()
         self.default_vars = default_vars
+        self.use_residual_path = use_residual_path
 
 
         self.img_size = img_size
@@ -697,8 +699,10 @@ class EDM(nn.Module):
 
 
         ## ---- conv baseline from cinx  ----
-        path2_result = self.residual_connection(cinx.squeeze(dim=1))     
+        if self.use_residual_path:
+            path2_result = self.residual_connection(cinx.squeeze(dim=1))
 
+        # path2_result = self.residual_connection(cinx.squeeze(dim=1))     
 
         #compress data
        
@@ -748,10 +752,13 @@ class EDM(nn.Module):
 
         #F_x = self.conv_out(F_x) 
 
-        F_x = F_x.unsqueeze(1) + path2_result.unsqueeze(dim=1)
-
-
-
+        # F_x = F_x.unsqueeze(1) + path2_result.unsqueeze(dim=1)
+        
+        if self.use_residual_path:
+            F_x = F_x.unsqueeze(1) + path2_result.unsqueeze(dim=1)
+        else:
+            F_x = F_x.unsqueeze(1)
+ 
 
         #if dist.get_rank()==0:
         #    print("after conv_out and unsqueeze F_x.shape",F_x.shape,"x.shape",x.shape,flush=True)

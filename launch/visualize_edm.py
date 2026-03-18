@@ -333,7 +333,10 @@ def main():
 
     sigma_data = conf["EDM_hyper"]["sigma_data"]
 
-
+    try:
+        use_residual_path = conf["EDM_hyper"]["use_residual_path"]
+    except Exception:
+        use_residual_path = True
 
     data_dir = conf["data"]["data_dir"]
     src = conf["data"]["src"]
@@ -462,7 +465,8 @@ def main():
         "tensor_par_group": tensor_par_group,
         "FusedAttn_option": FusedAttn_option,
         "compress_ratio": compress_ratio,
-        "sigma_data": sigma_data
+        "sigma_data": sigma_data,
+        "use_residual_path": use_residual_path
     }
 
     if world_rank == 0:

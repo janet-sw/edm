@@ -263,7 +263,26 @@ load_edm_module = partial(
 )
 
 
-def load_architecture(task, data_module, architecture, default_vars, superres_mag=4,cnn_ratio=4, patch_size=2,embed_dim=256,depth=6,decoder_depth=1,num_heads=4,mlp_ratio=4,drop_path=0.1,drop_rate=0.1, tensor_par_size = 1, tensor_par_group = None,FusedAttn_option = FusedAttn.CK,compress_ratio =1,sigma_data = 0.5 ):
+def load_architecture(task, 
+                      data_module, 
+                      architecture, 
+                      default_vars, 
+                      superres_mag=4,
+                      cnn_ratio=4, 
+                      patch_size=2, 
+                      embed_dim=256, 
+                      depth=6,decoder_depth=1, 
+                      num_heads=4, 
+                      mlp_ratio=4, 
+                      drop_path=0.1, 
+                      drop_rate=0.1, 
+                      tensor_par_size = 1, 
+                      tensor_par_group = None, 
+                      FusedAttn_option = FusedAttn.CK, 
+                      compress_ratio =1, 
+                      sigma_data = 0.5, 
+                      use_residual_path = True
+                      ):
     in_vars, out_vars = get_data_variables(data_module)
     in_shape, out_shape = get_data_dims(data_module)
 
@@ -418,8 +437,8 @@ def load_architecture(task, data_module, architecture, default_vars, superres_ma
                 tensor_par_group = tensor_par_group,
                 FusedAttn_option = FusedAttn_option,
                 compress_ratio = compress_ratio,
-                sigma_data = sigma_data 
-
+                sigma_data = sigma_data,
+                use_residual_path = use_residual_path 
             )
 
         else:

@@ -806,7 +806,7 @@ def save_visualization(
             ax = fig.add_axes([0,0,1,1])
             ax.axis("off")
             ax.imshow(images["input"][i], cmap=config.colormap, vmin=img_min, vmax=img_max)
-            plt.savefig("GPU"+str(torch.distributed.get_rank())+"step_"+str(index)+"_input_"+str(i)+"_"+variable+".png")
+            plt.savefig("outputs/GPU"+str(torch.distributed.get_rank())+"step_"+str(index)+"_input_"+str(i)+"_"+variable+".png")
             plt.close(fig)
 
         for i in range(n_preds):
@@ -826,7 +826,7 @@ def save_visualization(
             ax.axis("off")
 
             ax.imshow(images["prediction"][i,out_channel], cmap=config.colormap, vmin=img_min, vmax=img_max)
-            plt.savefig("GPU"+str(torch.distributed.get_rank())+"step_"+str(index)+"_prediction_"+variable+"_sample_"+str(i)+".png")
+            plt.savefig("outputs/GPU"+str(torch.distributed.get_rank())+"step_"+str(index)+"_prediction_"+variable+"_sample_"+str(i)+".png")
             plt.close(fig)
 
     # Save prediction
@@ -849,7 +849,7 @@ def save_visualization(
         ax.axis("off")
 
         ax.imshow(images["ground_truth"], cmap=config.colormap, vmin=img_min, vmax=img_max)
-        plt.savefig("GPU"+str(torch.distributed.get_rank())+"step_"+str(index)+"_truth_"+variable+".png")
+        plt.savefig("outputs/GPU"+str(torch.distributed.get_rank())+"step_"+str(index)+"_truth_"+variable+".png")
         plt.close(fig)
 
         if config.save_numpy:

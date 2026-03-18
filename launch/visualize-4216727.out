@@ -1,0 +1,739 @@
+
+Lmod is automatically replacing "cce/18.0.1" with "gcc-native/14.2".
+
+
+Lmod is automatically replacing "PrgEnv-cray/8.6.0" with "PrgEnv-gnu/8.6.0".
+
+
+Inactive Modules:
+  1) darshan-runtime
+
+Due to MODULEPATH changes, the following have been reloaded:
+  1) cray-libsci/24.11.0     2) cray-mpich/8.1.31
+
+/opt/cray/libfabric/1.22.0/lib64:/opt/rocm-7.1.1/lib/roctracer:/opt/rocm-7.1.1/lib/rocprofiler:/opt/rocm-7.1.1/lib:/opt/cray/pe/papi/7.1.0.4/lib64:/ccs/sw/crusher/amdsw/aws-ofi-nccl/aws-ofi-nccl/lib
+WARNING[XFORMERS]: xFormers can't load C++/CUDA extensions. xFormers was built for:
+    PyTorch 2.4.1+cu121 with CUDA 1201 (you have 2.4.1+rocm6.0)
+    Python  3.11.10 (you have 3.11.14)
+  Please reinstall xformers (see https://github.com/facebookresearch/xformers#installing-xformers)
+  Memory-efficient attention, SwiGLU, sparse and more won't be available.
+  Set XFORMERS_MORE_DETAILS=1 for more details
+[W317 18:52:07.486438787 socket.cpp:697] [c10d] The client socket cannot be initialized to connect to [frontier09041.frontier.olcf.ornl.gov]:29500 (errno: 97 - Address family not supported by protocol).
+config_path ../configs/edm_8m_era5.yaml
+Using checkpoint from command line: /lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=1/interm_epoch_49.ckpt
+max_epochs 100   None   /lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=1/interm_epoch_49.ckpt   {'ERA5_1': '/lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/'} preset edm dict_out_variables {'ERA5_1': ['2m_temperature', '10m_u_component_of_wind', '10m_v_component_of_wind'], 'ERA5_2': ['total_precipitation_24hr', '2m_temperature_min', '2m_temperature_max'], 'PRISM': ['total_precipitation_24hr', '2m_temperature_min', '2m_temperature_max'], 'DAYMET_1': ['total_precipitation_24hr', '2m_temperature_min', '2m_temperature_max'], 'DAYMET_2': ['total_precipitation_24hr', '2m_temperature_min', '2m_temperature_max'], 'HRRR': ['composite_reflectivity']} lr 0.0002 beta_1 0.9 beta_2 0.99 weight_decay 1e-05 warmup_epochs 2 warmup_start_lr 1e-07 eta_min 1e-08 patch_size 4 embed_dim 256 depth 6 decoder_depth 4 num_heads 8 mlp_ratio 4 drop_path 0.1 drop_rate 0.1 batch_size 24 num_workers 1 buffer_size 300
+data_par_size 1 fsdp_size 1 simple_ddp_size 1 tensor_par_size 1 seq_par_size 1 FusedAttn_option FusedAttn.DEFAULT div 1 overlap 0
+i  0  data_par_size  1  SEQ_PAR_SIZE  1  TENSOR_PAR_SIZE  1  tensor_par_group ranks  [0]
+i  0  data_par_size  1  SEQ_PAR_SIZE  1  TENSOR_PAR_SIZE  1  seq_par_group ranks  [0]
+i  0  data_par_size  1  SEQ_PAR_SIZE  1  TENSOR_PAR_SIZE  1  fsdp_ranks [0]
+i  0  data_par_size  1  SEQ_PAR_SIZE  1  TENSOR_PAR_SIZE  1  simple_ddp_ranks [0]
+i  0  data_par_size  1  SEQ_PAR_SIZE  1  TENSOR_PAR_SIZE  1  data_par_group ranks  [0]
+i  0  data_par_size  1  SEQ_PAR_SIZE  1  TENSOR_PAR_SIZE  1  data_seq_ort_group ranks  [0]
+model_kwargs {'default_vars': ['land_sea_mask', 'orography', 'lattitude', '2m_temperature', 'temperature_200', 'temperature_850', '10m_u_component_of_wind', 'u_component_of_wind_200', 'u_component_of_wind_850', '10m_v_component_of_wind', 'v_component_of_wind_200', 'v_component_of_wind_850', 'specific_humidity_200', 'specific_humidity_850', 'composite_reflectivity', 'mean_sea_level_pressure', 'surface_pressure'], 'patch_size': 4, 'embed_dim': 256, 'depth': 6, 'decoder_depth': 4, 'num_heads': 8, 'mlp_ratio': 4, 'drop_path': 0.1, 'drop_rate': 0.1, 'tensor_par_size': 1, 'tensor_par_group': <torch.distributed.distributed_c10d.ProcessGroup object at 0x7ffbbb1dc4f0>, 'FusedAttn_option': <FusedAttn.DEFAULT: 'DEFAULT'>, 'compress_ratio': 2, 'sigma_data': 1}
+data_key ERA5_1
+in_vars ['land_sea_mask', 'orography', 'lattitude', '2m_temperature', '10m_u_component_of_wind', '10m_v_component_of_wind']
+out_vars ['2m_temperature', '10m_u_component_of_wind', '10m_v_component_of_wind']
+use_ddstore is : 0
+use_ddstore is : 0
+Loading architecture: edm
+Dont do anything with optimizer
+don't do anything with scheduler
+Loading training loss: mse
+No train transform
+Loading validation loss: rmse
+Loading validation loss: pearson
+Loading validation loss: mean_bias
+Loading validation loss: mse
+Loading test loss: rmse
+Loading test loss: pearson
+Loading test loss: mean_bias
+Using custom test transform
+Using custom test transform
+Using custom test transform
+train_loss <climate_learn.metrics.metrics.MSE object at 0x7ffbbb07db10> train_transform None img_size (32, 64)
+world_rank 0 pretrain_path /lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=1/interm_epoch_49.ckpt
+world_rank 0 load pretrained model /lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=1/interm_epoch_49.ckpt  Pretrain path found.
+/autofs/nccs-svm1_home2/janetw/diffusion/edm/launch/./visualize_edm.py:114: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(pretrain_path, map_location=map_location)
+Loading pre-trained checkpoint from: /lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=1/interm_epoch_49.ckpt
+Pretrained model before deletion. Name  var_embed shape torch.Size([1, 17, 256])
+Pretrained model before deletion. Name  var_query shape torch.Size([1, 1, 256])
+Pretrained model before deletion. Name  temporal_query shape torch.Size([1, 1, 256])
+Pretrained model before deletion. Name  pos_embed shape torch.Size([1, 128, 256])
+Pretrained model before deletion. Name  map_layer0.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  map_layer0.bias shape torch.Size([256])
+Pretrained model before deletion. Name  map_layer1.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  map_layer1.bias shape torch.Size([256])
+Pretrained model before deletion. Name  spatial_embed.weight shape torch.Size([256, 1])
+Pretrained model before deletion. Name  spatial_embed.bias shape torch.Size([256])
+Pretrained model before deletion. Name  temporal_embed.weight shape torch.Size([256, 1])
+Pretrained model before deletion. Name  temporal_embed.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.0.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.0.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.1.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.1.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.2.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.2.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.3.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.3.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.4.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.4.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.5.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.5.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.6.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.6.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.7.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.7.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.8.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.8.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.9.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.9.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.10.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.10.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.11.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.11.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.12.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.12.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.13.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.13.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.14.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.14.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.15.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.15.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  token_embeds.16.proj.weight shape torch.Size([256, 1, 4, 4])
+Pretrained model before deletion. Name  token_embeds.16.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  var_agg.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  var_agg.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  var_agg.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  var_agg.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  temporal_agg.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  temporal_agg.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  temporal_agg.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  temporal_agg.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm1.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm1.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm2.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm3.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm3.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm4.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.norm4.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.attn.qkv.weight shape torch.Size([768, 256])
+Pretrained model before deletion. Name  blocks.0.attn.qkv.bias shape torch.Size([768])
+Pretrained model before deletion. Name  blocks.0.attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.0.attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.mlp.fc1.weight shape torch.Size([1024, 256])
+Pretrained model before deletion. Name  blocks.0.mlp.fc1.bias shape torch.Size([1024])
+Pretrained model before deletion. Name  blocks.0.mlp.fc2.weight shape torch.Size([256, 1024])
+Pretrained model before deletion. Name  blocks.0.mlp.fc2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.noise_linear.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.0.noise_linear.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.0.cross_attn.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.0.cross_attn.q.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.cross_attn.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.0.cross_attn.kv.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.0.cross_attn.q_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.0.cross_attn.q_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.0.cross_attn.k_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.0.cross_attn.k_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.0.cross_attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.0.cross_attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.0.sigma_gate.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.0.sigma_gate.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm1.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm1.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm2.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm3.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm3.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm4.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.norm4.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.attn.qkv.weight shape torch.Size([768, 256])
+Pretrained model before deletion. Name  blocks.1.attn.qkv.bias shape torch.Size([768])
+Pretrained model before deletion. Name  blocks.1.attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.1.attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.mlp.fc1.weight shape torch.Size([1024, 256])
+Pretrained model before deletion. Name  blocks.1.mlp.fc1.bias shape torch.Size([1024])
+Pretrained model before deletion. Name  blocks.1.mlp.fc2.weight shape torch.Size([256, 1024])
+Pretrained model before deletion. Name  blocks.1.mlp.fc2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.noise_linear.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.1.noise_linear.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.1.cross_attn.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.1.cross_attn.q.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.cross_attn.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.1.cross_attn.kv.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.1.cross_attn.q_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.1.cross_attn.q_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.1.cross_attn.k_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.1.cross_attn.k_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.1.cross_attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.1.cross_attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.1.sigma_gate.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.1.sigma_gate.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm1.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm1.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm2.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm3.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm3.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm4.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.norm4.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.attn.qkv.weight shape torch.Size([768, 256])
+Pretrained model before deletion. Name  blocks.2.attn.qkv.bias shape torch.Size([768])
+Pretrained model before deletion. Name  blocks.2.attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.2.attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.mlp.fc1.weight shape torch.Size([1024, 256])
+Pretrained model before deletion. Name  blocks.2.mlp.fc1.bias shape torch.Size([1024])
+Pretrained model before deletion. Name  blocks.2.mlp.fc2.weight shape torch.Size([256, 1024])
+Pretrained model before deletion. Name  blocks.2.mlp.fc2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.noise_linear.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.2.noise_linear.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.2.cross_attn.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.2.cross_attn.q.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.cross_attn.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.2.cross_attn.kv.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.2.cross_attn.q_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.2.cross_attn.q_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.2.cross_attn.k_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.2.cross_attn.k_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.2.cross_attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.2.cross_attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.2.sigma_gate.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.2.sigma_gate.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm1.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm1.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm2.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm3.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm3.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm4.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.norm4.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.attn.qkv.weight shape torch.Size([768, 256])
+Pretrained model before deletion. Name  blocks.3.attn.qkv.bias shape torch.Size([768])
+Pretrained model before deletion. Name  blocks.3.attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.3.attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.mlp.fc1.weight shape torch.Size([1024, 256])
+Pretrained model before deletion. Name  blocks.3.mlp.fc1.bias shape torch.Size([1024])
+Pretrained model before deletion. Name  blocks.3.mlp.fc2.weight shape torch.Size([256, 1024])
+Pretrained model before deletion. Name  blocks.3.mlp.fc2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.noise_linear.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.3.noise_linear.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.3.cross_attn.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.3.cross_attn.q.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.cross_attn.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.3.cross_attn.kv.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.3.cross_attn.q_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.3.cross_attn.q_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.3.cross_attn.k_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.3.cross_attn.k_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.3.cross_attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.3.cross_attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.3.sigma_gate.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.3.sigma_gate.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm1.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm1.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm2.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm3.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm3.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm4.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.norm4.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.attn.qkv.weight shape torch.Size([768, 256])
+Pretrained model before deletion. Name  blocks.4.attn.qkv.bias shape torch.Size([768])
+Pretrained model before deletion. Name  blocks.4.attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.4.attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.mlp.fc1.weight shape torch.Size([1024, 256])
+Pretrained model before deletion. Name  blocks.4.mlp.fc1.bias shape torch.Size([1024])
+Pretrained model before deletion. Name  blocks.4.mlp.fc2.weight shape torch.Size([256, 1024])
+Pretrained model before deletion. Name  blocks.4.mlp.fc2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.noise_linear.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.4.noise_linear.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.4.cross_attn.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.4.cross_attn.q.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.cross_attn.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.4.cross_attn.kv.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.4.cross_attn.q_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.4.cross_attn.q_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.4.cross_attn.k_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.4.cross_attn.k_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.4.cross_attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.4.cross_attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.4.sigma_gate.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.4.sigma_gate.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm1.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm1.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm2.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm3.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm3.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm4.weight shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.norm4.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.attn.qkv.weight shape torch.Size([768, 256])
+Pretrained model before deletion. Name  blocks.5.attn.qkv.bias shape torch.Size([768])
+Pretrained model before deletion. Name  blocks.5.attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.5.attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.mlp.fc1.weight shape torch.Size([1024, 256])
+Pretrained model before deletion. Name  blocks.5.mlp.fc1.bias shape torch.Size([1024])
+Pretrained model before deletion. Name  blocks.5.mlp.fc2.weight shape torch.Size([256, 1024])
+Pretrained model before deletion. Name  blocks.5.mlp.fc2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.noise_linear.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.5.noise_linear.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.5.cross_attn.q.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.5.cross_attn.q.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.cross_attn.kv.weight shape torch.Size([512, 256])
+Pretrained model before deletion. Name  blocks.5.cross_attn.kv.bias shape torch.Size([512])
+Pretrained model before deletion. Name  blocks.5.cross_attn.q_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.5.cross_attn.q_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.5.cross_attn.k_norm.weight shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.5.cross_attn.k_norm.bias shape torch.Size([32])
+Pretrained model before deletion. Name  blocks.5.cross_attn.proj.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.5.cross_attn.proj.bias shape torch.Size([256])
+Pretrained model before deletion. Name  blocks.5.sigma_gate.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  blocks.5.sigma_gate.bias shape torch.Size([256])
+Pretrained model before deletion. Name  norm.weight shape torch.Size([256])
+Pretrained model before deletion. Name  norm.bias shape torch.Size([256])
+Pretrained model before deletion. Name  path2.0.weight shape torch.Size([4, 3, 3, 3])
+Pretrained model before deletion. Name  path2.0.bias shape torch.Size([4])
+Pretrained model before deletion. Name  path2.1.weight shape torch.Size([4])
+Pretrained model before deletion. Name  path2.1.bias shape torch.Size([4])
+Pretrained model before deletion. Name  path2.3.weight shape torch.Size([3, 4, 3, 3])
+Pretrained model before deletion. Name  path2.3.bias shape torch.Size([3])
+Pretrained model before deletion. Name  head.0.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  head.0.bias shape torch.Size([256])
+Pretrained model before deletion. Name  head.2.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  head.2.bias shape torch.Size([256])
+Pretrained model before deletion. Name  head.4.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  head.4.bias shape torch.Size([256])
+Pretrained model before deletion. Name  head.6.weight shape torch.Size([256, 256])
+Pretrained model before deletion. Name  head.6.bias shape torch.Size([256])
+Pretrained model before deletion. Name  head.8.weight shape torch.Size([48, 256])
+Pretrained model before deletion. Name  head.8.bias shape torch.Size([48])
+interpolate positional embedding
+Checkpoint interpolate PEs from 8x16 to 4x8
+Removing key head.8.weight from pretrained checkpoint: no matching shape torch.Size([48, 256]) torch.Size([192, 256])
+Removing key head.8.bias from pretrained checkpoint: no matching shape torch.Size([48]) torch.Size([192])
+_IncompatibleKeys(missing_keys=['head.8.weight', 'head.8.bias'], unexpected_keys=[])
+model is  EDM(
+  (map_noise): NoiseEmbedding()
+  (map_layer0): Linear(in_features=256, out_features=256, bias=True)
+  (map_layer1): Linear(in_features=256, out_features=256, bias=True)
+  (spatial_embed): Linear(in_features=1, out_features=256, bias=True)
+  (temporal_embed): Linear(in_features=1, out_features=256, bias=True)
+  (token_embeds): ModuleList(
+    (0-16): 17 x PatchEmbed(
+      (proj): Conv2d(1, 256, kernel_size=(4, 4), stride=(4, 4))
+      (norm): Identity()
+    )
+  )
+  (var_agg): CrossAttention(
+    (q): Linear(in_features=256, out_features=256, bias=False)
+    (kv): Linear(in_features=256, out_features=512, bias=False)
+    (q_norm): Identity()
+    (k_norm): Identity()
+    (attn_drop): Dropout(p=0.0, inplace=False)
+    (proj): Linear(in_features=256, out_features=256, bias=True)
+    (proj_drop): Dropout(p=0.0, inplace=False)
+  )
+  (temporal_agg): CrossAttention(
+    (q): Linear(in_features=256, out_features=256, bias=False)
+    (kv): Linear(in_features=256, out_features=512, bias=False)
+    (q_norm): Identity()
+    (k_norm): Identity()
+    (attn_drop): Dropout(p=0.0, inplace=False)
+    (proj): Linear(in_features=256, out_features=256, bias=True)
+    (proj_drop): Dropout(p=0.0, inplace=False)
+  )
+  (pos_drop1): Dropout(p=0.1, inplace=False)
+  (pos_drop2): Dropout(p=0.1, inplace=False)
+  (blocks): ModuleList(
+    (0): Block_edm(
+      (norm1): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm2): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm3): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm4): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (attn): Attention(
+        (qkv): Linear(in_features=256, out_features=768, bias=True)
+        (q_norm): Identity()
+        (k_norm): Identity()
+        (attn_drop): Dropout(p=0.1, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.1, inplace=False)
+      )
+      (ls1): Identity()
+      (drop_path1): Identity()
+      (mlp): Mlp(
+        (fc1): Linear(in_features=256, out_features=1024, bias=True)
+        (act): GELU(approximate='none')
+        (drop1): Dropout(p=0.1, inplace=False)
+        (norm): Identity()
+        (fc2): Linear(in_features=1024, out_features=256, bias=True)
+        (drop2): Dropout(p=0.1, inplace=False)
+      )
+      (ls2): Identity()
+      (drop_path2): Identity()
+      (noise_linear): Linear(in_features=256, out_features=512, bias=True)
+      (cross_attn): CrossAttention(
+        (q): Linear(in_features=256, out_features=256, bias=True)
+        (kv): Linear(in_features=256, out_features=512, bias=True)
+        (q_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (k_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (attn_drop): Dropout(p=0.0, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.0, inplace=False)
+      )
+      (sigma_gate): Linear(in_features=256, out_features=256, bias=True)
+    )
+    (1): Block_edm(
+      (norm1): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm2): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm3): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm4): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (attn): Attention(
+        (qkv): Linear(in_features=256, out_features=768, bias=True)
+        (q_norm): Identity()
+        (k_norm): Identity()
+        (attn_drop): Dropout(p=0.1, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.1, inplace=False)
+      )
+      (ls1): Identity()
+      (drop_path1): DropPath(drop_prob=0.020)
+      (mlp): Mlp(
+        (fc1): Linear(in_features=256, out_features=1024, bias=True)
+        (act): GELU(approximate='none')
+        (drop1): Dropout(p=0.1, inplace=False)
+        (norm): Identity()
+        (fc2): Linear(in_features=1024, out_features=256, bias=True)
+        (drop2): Dropout(p=0.1, inplace=False)
+      )
+      (ls2): Identity()
+      (drop_path2): DropPath(drop_prob=0.020)
+      (noise_linear): Linear(in_features=256, out_features=512, bias=True)
+      (cross_attn): CrossAttention(
+        (q): Linear(in_features=256, out_features=256, bias=True)
+        (kv): Linear(in_features=256, out_features=512, bias=True)
+        (q_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (k_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (attn_drop): Dropout(p=0.0, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.0, inplace=False)
+      )
+      (sigma_gate): Linear(in_features=256, out_features=256, bias=True)
+    )
+    (2): Block_edm(
+      (norm1): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm2): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm3): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm4): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (attn): Attention(
+        (qkv): Linear(in_features=256, out_features=768, bias=True)
+        (q_norm): Identity()
+        (k_norm): Identity()
+        (attn_drop): Dropout(p=0.1, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.1, inplace=False)
+      )
+      (ls1): Identity()
+      (drop_path1): DropPath(drop_prob=0.040)
+      (mlp): Mlp(
+        (fc1): Linear(in_features=256, out_features=1024, bias=True)
+        (act): GELU(approximate='none')
+        (drop1): Dropout(p=0.1, inplace=False)
+        (norm): Identity()
+        (fc2): Linear(in_features=1024, out_features=256, bias=True)
+        (drop2): Dropout(p=0.1, inplace=False)
+      )
+      (ls2): Identity()
+      (drop_path2): DropPath(drop_prob=0.040)
+      (noise_linear): Linear(in_features=256, out_features=512, bias=True)
+      (cross_attn): CrossAttention(
+        (q): Linear(in_features=256, out_features=256, bias=True)
+        (kv): Linear(in_features=256, out_features=512, bias=True)
+        (q_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (k_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (attn_drop): Dropout(p=0.0, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.0, inplace=False)
+      )
+      (sigma_gate): Linear(in_features=256, out_features=256, bias=True)
+    )
+    (3): Block_edm(
+      (norm1): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm2): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm3): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm4): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (attn): Attention(
+        (qkv): Linear(in_features=256, out_features=768, bias=True)
+        (q_norm): Identity()
+        (k_norm): Identity()
+        (attn_drop): Dropout(p=0.1, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.1, inplace=False)
+      )
+      (ls1): Identity()
+      (drop_path1): DropPath(drop_prob=0.060)
+      (mlp): Mlp(
+        (fc1): Linear(in_features=256, out_features=1024, bias=True)
+        (act): GELU(approximate='none')
+        (drop1): Dropout(p=0.1, inplace=False)
+        (norm): Identity()
+        (fc2): Linear(in_features=1024, out_features=256, bias=True)
+        (drop2): Dropout(p=0.1, inplace=False)
+      )
+      (ls2): Identity()
+      (drop_path2): DropPath(drop_prob=0.060)
+      (noise_linear): Linear(in_features=256, out_features=512, bias=True)
+      (cross_attn): CrossAttention(
+        (q): Linear(in_features=256, out_features=256, bias=True)
+        (kv): Linear(in_features=256, out_features=512, bias=True)
+        (q_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (k_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (attn_drop): Dropout(p=0.0, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.0, inplace=False)
+      )
+      (sigma_gate): Linear(in_features=256, out_features=256, bias=True)
+    )
+    (4): Block_edm(
+      (norm1): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm2): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm3): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm4): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (attn): Attention(
+        (qkv): Linear(in_features=256, out_features=768, bias=True)
+        (q_norm): Identity()
+        (k_norm): Identity()
+        (attn_drop): Dropout(p=0.1, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.1, inplace=False)
+      )
+      (ls1): Identity()
+      (drop_path1): DropPath(drop_prob=0.080)
+      (mlp): Mlp(
+        (fc1): Linear(in_features=256, out_features=1024, bias=True)
+        (act): GELU(approximate='none')
+        (drop1): Dropout(p=0.1, inplace=False)
+        (norm): Identity()
+        (fc2): Linear(in_features=1024, out_features=256, bias=True)
+        (drop2): Dropout(p=0.1, inplace=False)
+      )
+      (ls2): Identity()
+      (drop_path2): DropPath(drop_prob=0.080)
+      (noise_linear): Linear(in_features=256, out_features=512, bias=True)
+      (cross_attn): CrossAttention(
+        (q): Linear(in_features=256, out_features=256, bias=True)
+        (kv): Linear(in_features=256, out_features=512, bias=True)
+        (q_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (k_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (attn_drop): Dropout(p=0.0, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.0, inplace=False)
+      )
+      (sigma_gate): Linear(in_features=256, out_features=256, bias=True)
+    )
+    (5): Block_edm(
+      (norm1): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm2): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm3): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (norm4): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+      (attn): Attention(
+        (qkv): Linear(in_features=256, out_features=768, bias=True)
+        (q_norm): Identity()
+        (k_norm): Identity()
+        (attn_drop): Dropout(p=0.1, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.1, inplace=False)
+      )
+      (ls1): Identity()
+      (drop_path1): DropPath(drop_prob=0.100)
+      (mlp): Mlp(
+        (fc1): Linear(in_features=256, out_features=1024, bias=True)
+        (act): GELU(approximate='none')
+        (drop1): Dropout(p=0.1, inplace=False)
+        (norm): Identity()
+        (fc2): Linear(in_features=1024, out_features=256, bias=True)
+        (drop2): Dropout(p=0.1, inplace=False)
+      )
+      (ls2): Identity()
+      (drop_path2): DropPath(drop_prob=0.100)
+      (noise_linear): Linear(in_features=256, out_features=512, bias=True)
+      (cross_attn): CrossAttention(
+        (q): Linear(in_features=256, out_features=256, bias=True)
+        (kv): Linear(in_features=256, out_features=512, bias=True)
+        (q_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (k_norm): LayerNorm((32,), eps=1e-05, elementwise_affine=True)
+        (attn_drop): Dropout(p=0.0, inplace=False)
+        (proj): Linear(in_features=256, out_features=256, bias=True)
+        (proj_drop): Dropout(p=0.0, inplace=False)
+      )
+      (sigma_gate): Linear(in_features=256, out_features=256, bias=True)
+    )
+  )
+  (norm): LayerNorm((256,), eps=1e-05, elementwise_affine=True)
+  (path2): Sequential(
+    (0): Conv2d(3, 4, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+    (1): GroupNorm(4, 4, eps=1e-05, affine=True)
+    (2): GELU(approximate='none')
+    (3): Conv2d(4, 3, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+  )
+  (head): Sequential(
+    (0): Linear(in_features=256, out_features=256, bias=True)
+    (1): GELU(approximate='none')
+    (2): Linear(in_features=256, out_features=256, bias=True)
+    (3): GELU(approximate='none')
+    (4): Linear(in_features=256, out_features=256, bias=True)
+    (5): GELU(approximate='none')
+    (6): Linear(in_features=256, out_features=256, bias=True)
+    (7): GELU(approximate='none')
+    (8): Linear(in_features=256, out_features=192, bias=True)
+  )
+)
+enter fully sharded FSDP
+/lustre/orion/csc662/proj-shared/janet/miniconda3/envs/orbit_main/lib/python3.11/site-packages/torch/distributed/fsdp/_init_utils.py:440: UserWarning: FSDP is switching to use `NO_SHARD` instead of ShardingStrategy.FULL_SHARD since the world size is 1.
+  warnings.warn(
+updated res is  111 img_size (32, 64) in_channels 6 out_channels 3 num_patches 32
+model.pos_embed.shape torch.Size([1, 32, 256])
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-3.7694) torch.max(x[:,0,in_channel,:,:]) tensor(2.7250) torch.min(x[:,1,in_channel,:,:]) tensor(-3.3798) torch.max(x[:,1,in_channel,:,:]) tensor(3.0087) torch.min(y[:,out_channel,:,:]) tensor(-2.8027) torch.max(y[:,out_channel,:,:]) tensor(3.5014)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 13.562419, SSIM 0.017725
+img.shape (2, 32, 64), min -3.7693684101104736, max 3.0087451934814453
+ppred.shape (3, 32, 64), min -2.109470844268799, max 4.715024471282959
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-3.3798) torch.max(x[:,0,in_channel,:,:]) tensor(3.0087) torch.min(x[:,1,in_channel,:,:]) tensor(-2.1095) torch.max(x[:,1,in_channel,:,:]) tensor(4.7150) torch.min(y[:,out_channel,:,:]) tensor(-2.9006) torch.max(y[:,out_channel,:,:]) tensor(3.7997)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.209958, SSIM 0.015693
+img.shape (2, 32, 64), min -3.3797669410705566, max 4.715024471282959
+ppred.shape (3, 32, 64), min -1.7685794830322266, max 4.154425144195557
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-2.1095) torch.max(x[:,0,in_channel,:,:]) tensor(4.7150) torch.min(x[:,1,in_channel,:,:]) tensor(-1.7686) torch.max(x[:,1,in_channel,:,:]) tensor(4.1544) torch.min(y[:,out_channel,:,:]) tensor(-2.5903) torch.max(y[:,out_channel,:,:]) tensor(3.6963)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 13.696445, SSIM 0.021050
+img.shape (2, 32, 64), min -2.109470844268799, max 4.715024471282959
+ppred.shape (3, 32, 64), min -1.881328821182251, max 4.191392421722412
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.7686) torch.max(x[:,0,in_channel,:,:]) tensor(4.1544) torch.min(x[:,1,in_channel,:,:]) tensor(-1.8813) torch.max(x[:,1,in_channel,:,:]) tensor(4.1914) torch.min(y[:,out_channel,:,:]) tensor(-2.7230) torch.max(y[:,out_channel,:,:]) tensor(3.4896)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 13.793760, SSIM 0.003879
+img.shape (2, 32, 64), min -1.881328821182251, max 4.191392421722412
+ppred.shape (3, 32, 64), min -1.7566590309143066, max 4.643096923828125
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.8813) torch.max(x[:,0,in_channel,:,:]) tensor(4.1914) torch.min(x[:,1,in_channel,:,:]) tensor(-1.7567) torch.max(x[:,1,in_channel,:,:]) tensor(4.6431) torch.min(y[:,out_channel,:,:]) tensor(-3.2592) torch.max(y[:,out_channel,:,:]) tensor(3.7263)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.429435, SSIM -0.005714
+img.shape (2, 32, 64), min -1.881328821182251, max 4.643096923828125
+ppred.shape (3, 32, 64), min -1.8993593454360962, max 3.5954229831695557
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.7567) torch.max(x[:,0,in_channel,:,:]) tensor(4.6431) torch.min(x[:,1,in_channel,:,:]) tensor(-1.8994) torch.max(x[:,1,in_channel,:,:]) tensor(3.5954) torch.min(y[:,out_channel,:,:]) tensor(-3.8809) torch.max(y[:,out_channel,:,:]) tensor(3.6516)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 15.125455, SSIM 0.000900
+img.shape (2, 32, 64), min -1.8993593454360962, max 4.643096923828125
+ppred.shape (3, 32, 64), min -2.271015167236328, max 4.8080925941467285
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.8994) torch.max(x[:,0,in_channel,:,:]) tensor(3.5954) torch.min(x[:,1,in_channel,:,:]) tensor(-2.2710) torch.max(x[:,1,in_channel,:,:]) tensor(4.8081) torch.min(y[:,out_channel,:,:]) tensor(-3.8422) torch.max(y[:,out_channel,:,:]) tensor(3.9371)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 15.491008, SSIM 0.021184
+img.shape (2, 32, 64), min -2.271015167236328, max 4.8080925941467285
+ppred.shape (3, 32, 64), min -1.89058256149292, max 3.709280252456665
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-2.2710) torch.max(x[:,0,in_channel,:,:]) tensor(4.8081) torch.min(x[:,1,in_channel,:,:]) tensor(-1.8906) torch.max(x[:,1,in_channel,:,:]) tensor(3.7093) torch.min(y[:,out_channel,:,:]) tensor(-2.9952) torch.max(y[:,out_channel,:,:]) tensor(4.2972)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.796325, SSIM 0.004867
+img.shape (2, 32, 64), min -2.271015167236328, max 4.8080925941467285
+ppred.shape (3, 32, 64), min -2.23539400100708, max 3.2045881748199463
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.8906) torch.max(x[:,0,in_channel,:,:]) tensor(3.7093) torch.min(x[:,1,in_channel,:,:]) tensor(-2.2354) torch.max(x[:,1,in_channel,:,:]) tensor(3.2046) torch.min(y[:,out_channel,:,:]) tensor(-3.0209) torch.max(y[:,out_channel,:,:]) tensor(3.5730)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.151700, SSIM 0.016224
+img.shape (2, 32, 64), min -2.23539400100708, max 3.709280252456665
+ppred.shape (3, 32, 64), min -1.8482493162155151, max 3.48694109916687
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-2.2354) torch.max(x[:,0,in_channel,:,:]) tensor(3.2046) torch.min(x[:,1,in_channel,:,:]) tensor(-1.8482) torch.max(x[:,1,in_channel,:,:]) tensor(3.4869) torch.min(y[:,out_channel,:,:]) tensor(-2.9266) torch.max(y[:,out_channel,:,:]) tensor(3.2632)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 13.441072, SSIM 0.035813
+img.shape (2, 32, 64), min -2.23539400100708, max 3.48694109916687
+ppred.shape (3, 32, 64), min -1.8388097286224365, max 3.3140528202056885
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.8482) torch.max(x[:,0,in_channel,:,:]) tensor(3.4869) torch.min(x[:,1,in_channel,:,:]) tensor(-1.8388) torch.max(x[:,1,in_channel,:,:]) tensor(3.3141) torch.min(y[:,out_channel,:,:]) tensor(-3.5151) torch.max(y[:,out_channel,:,:]) tensor(3.4463)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.396347, SSIM 0.022908
+img.shape (2, 32, 64), min -1.8482493162155151, max 3.48694109916687
+ppred.shape (3, 32, 64), min -2.1014456748962402, max 3.5283472537994385
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.8388) torch.max(x[:,0,in_channel,:,:]) tensor(3.3141) torch.min(x[:,1,in_channel,:,:]) tensor(-2.1014) torch.max(x[:,1,in_channel,:,:]) tensor(3.5283) torch.min(y[:,out_channel,:,:]) tensor(-2.8773) torch.max(y[:,out_channel,:,:]) tensor(3.5936)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 13.496428, SSIM 0.009628
+img.shape (2, 32, 64), min -2.1014456748962402, max 3.5283472537994385
+ppred.shape (3, 32, 64), min -2.1732492446899414, max 4.268929958343506
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-2.1014) torch.max(x[:,0,in_channel,:,:]) tensor(3.5283) torch.min(x[:,1,in_channel,:,:]) tensor(-2.1732) torch.max(x[:,1,in_channel,:,:]) tensor(4.2689) torch.min(y[:,out_channel,:,:]) tensor(-2.7720) torch.max(y[:,out_channel,:,:]) tensor(4.0428)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.155830, SSIM 0.019210
+img.shape (2, 32, 64), min -2.1732492446899414, max 4.268929958343506
+ppred.shape (3, 32, 64), min -1.7063251733779907, max 3.708264112472534
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-2.1732) torch.max(x[:,0,in_channel,:,:]) tensor(4.2689) torch.min(x[:,1,in_channel,:,:]) tensor(-1.7063) torch.max(x[:,1,in_channel,:,:]) tensor(3.7083) torch.min(y[:,out_channel,:,:]) tensor(-3.0465) torch.max(y[:,out_channel,:,:]) tensor(3.8736)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.364640, SSIM 0.008733
+img.shape (2, 32, 64), min -2.1732492446899414, max 4.268929958343506
+ppred.shape (3, 32, 64), min -2.4278652667999268, max 3.564678907394409
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.7063) torch.max(x[:,0,in_channel,:,:]) tensor(3.7083) torch.min(x[:,1,in_channel,:,:]) tensor(-2.4279) torch.max(x[:,1,in_channel,:,:]) tensor(3.5647) torch.min(y[:,out_channel,:,:]) tensor(-2.6810) torch.max(y[:,out_channel,:,:]) tensor(4.1251)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.224590, SSIM 0.003631
+img.shape (2, 32, 64), min -2.4278652667999268, max 3.708264112472534
+ppred.shape (3, 32, 64), min -1.893860101699829, max 3.6839210987091064
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-2.4279) torch.max(x[:,0,in_channel,:,:]) tensor(3.5647) torch.min(x[:,1,in_channel,:,:]) tensor(-1.8939) torch.max(x[:,1,in_channel,:,:]) tensor(3.6839) torch.min(y[:,out_channel,:,:]) tensor(-2.5178) torch.max(y[:,out_channel,:,:]) tensor(3.8088)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 13.534714, SSIM 0.014393
+img.shape (2, 32, 64), min -2.4278652667999268, max 3.6839210987091064
+ppred.shape (3, 32, 64), min -2.0263149738311768, max 3.6056008338928223
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.8939) torch.max(x[:,0,in_channel,:,:]) tensor(3.6839) torch.min(x[:,1,in_channel,:,:]) tensor(-2.0263) torch.max(x[:,1,in_channel,:,:]) tensor(3.6056) torch.min(y[:,out_channel,:,:]) tensor(-2.9846) torch.max(y[:,out_channel,:,:]) tensor(3.7792)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.002128, SSIM 0.036804
+img.shape (2, 32, 64), min -2.0263149738311768, max 3.6839210987091064
+ppred.shape (3, 32, 64), min -1.8731170892715454, max 3.5341410636901855
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-2.0263) torch.max(x[:,0,in_channel,:,:]) tensor(3.6056) torch.min(x[:,1,in_channel,:,:]) tensor(-1.8731) torch.max(x[:,1,in_channel,:,:]) tensor(3.5341) torch.min(y[:,out_channel,:,:]) tensor(-2.8620) torch.max(y[:,out_channel,:,:]) tensor(3.6756)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 13.740870, SSIM -0.011092
+img.shape (2, 32, 64), min -2.0263149738311768, max 3.6056008338928223
+ppred.shape (3, 32, 64), min -1.5237970352172852, max 3.1803407669067383
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.8731) torch.max(x[:,0,in_channel,:,:]) tensor(3.5341) torch.min(x[:,1,in_channel,:,:]) tensor(-1.5238) torch.max(x[:,1,in_channel,:,:]) tensor(3.1803) torch.min(y[:,out_channel,:,:]) tensor(-3.7844) torch.max(y[:,out_channel,:,:]) tensor(3.8198)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.890685, SSIM 0.013015
+img.shape (2, 32, 64), min -1.8731170892715454, max 3.5341410636901855
+ppred.shape (3, 32, 64), min -2.131718158721924, max 3.891625165939331
+0 NpyReader: /lustre/orion/lrn036/world-shared/data/superres/era5/5.625_deg/test/2020_0.npz
+torch.min(x[:,0,in_channel,:,:]) tensor(-1.5238) torch.max(x[:,0,in_channel,:,:]) tensor(3.1803) torch.min(x[:,1,in_channel,:,:]) tensor(-2.1317) torch.max(x[:,1,in_channel,:,:]) tensor(3.8916) torch.min(y[:,out_channel,:,:]) tensor(-3.5896) torch.max(y[:,out_channel,:,:]) tensor(3.8825)
+num_steps 50 sigma_min 0.002 sigma_max 80.0 rho 7 S_churn 2
+images[prediction].shape (1, 3, 32, 64)
+Goodness of fit: PSNR 14.801938, SSIM 0.023820
+img.shape (2, 32, 64), min -2.131718158721924, max 3.891625165939331
+ppred.shape (3, 32, 64), min -1.7415187358856201, max 3.663076162338257
+
+real	1m35.132s
+user	0m0.022s
+sys	0m0.047s

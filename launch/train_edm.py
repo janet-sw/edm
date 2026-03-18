@@ -661,6 +661,11 @@ def main(device):
 
     sigma_data = conf["EDM_hyper"]["sigma_data"]
     weight_mode = conf["EDM_hyper"]["weight_mode"]
+    
+    try:
+        use_residual_path = conf["EDM_hyper"]["use_residual_path"]
+    except Exception:
+        use_residual_path = True
 
     data_dir = conf["data"]["data_dir"]
     src = conf["data"]["src"]
@@ -761,7 +766,8 @@ def main(device):
         "tensor_par_group": tensor_par_group,
         "FusedAttn_option": FusedAttn_option,
         "compress_ratio": compress_ratio,
-        "sigma_data": sigma_data
+        "sigma_data": sigma_data,
+        "use_residual_path": use_residual_path
     }
 
     if world_rank == 0:
@@ -783,7 +789,7 @@ def main(device):
 
     epoch_start = 0
 
-    cp_save_path = "/lustre/orion/csc662/proj-shared/janet/forecasting/edm"
+    cp_save_path = "/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2"
 
     if data_type == "bfloat16":
         scaler = ShardedGradScaler(init_scale=8192, growth_interval=100)
