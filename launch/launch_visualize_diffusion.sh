@@ -104,7 +104,7 @@ export LD_PRELOAD=/lib64/libgcc_s.so.1:/usr/lib64/libstdc++.so.6
 
 
 CONFIG=../configs/edm_8m_era5.yaml
-CKPT=/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=1/interm_epoch_49.ckpt
+CKPT=/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2_compress_cond_only=True/interm_epoch_49.ckpt
 
 time srun -n $((SLURM_JOB_NUM_NODES*1)) \
 python ./visualize_edm.py $CONFIG \

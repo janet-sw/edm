@@ -1531,7 +1531,7 @@ i 1 var 10m_u_component_of_wind weight 1
 i 2 var 10m_v_component_of_wind weight 1
 per_channel_losses tensor([1.1734, 1.0264, 1.1141], device='cuda:0') pred.shape torch.Size([24, 3, 32, 64]) pred.std([0,2,3]) tensor([0.8341, 0.8856, 0.8843], device='cuda:0') target.std([0,2,3]) tensor([0.9795, 0.9775, 0.9991], device='cuda:0')
 epoch:  0 batch_idx 100 world_rank 0  loss  tensor(1.1060, device='cuda:0')
-my rank 0. tic4-tic1 in 0.0930 seconds
+my rank 0. tic4-tic1 in 0.0930 secondsxr
 
 i 0 var 2m_temperature weight 1
 i 1 var 10m_u_component_of_wind weight 1

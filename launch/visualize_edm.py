@@ -338,6 +338,11 @@ def main():
     except Exception:
         use_residual_path = True
 
+    try:
+        compress_cond_only = conf["compression"]["compress_cond_only"]
+    except Exception:
+        compress_cond_only = False
+
     data_dir = conf["data"]["data_dir"]
     src = conf["data"]["src"]
     pred_range = conf["data"]["pred_range"]
@@ -466,7 +471,8 @@ def main():
         "FusedAttn_option": FusedAttn_option,
         "compress_ratio": compress_ratio,
         "sigma_data": sigma_data,
-        "use_residual_path": use_residual_path
+        "use_residual_path": use_residual_path,
+        "compress_cond_only": compress_cond_only
     }
 
     if world_rank == 0:

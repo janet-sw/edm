@@ -3,6 +3,7 @@ trainer:
   max_epochs: 30
   checkpoint: null
   pretrain:
+  cp_save_path: "/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2"
   batch_size: 8
   buffer_size: 100
   num_workers: 2

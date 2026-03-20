@@ -63,13 +63,15 @@ class EDM(nn.Module):
         FusedAttn_option = FusedAttn.CK,
         sigma_data = 0.5,
         compress_ratio = 1,
-        use_residual_path = True
+        use_residual_path = True,
+        compress_cond_only = False
     ):
 
         super().__init__()
         self.default_vars = default_vars
-        self.use_residual_path = use_residual_path
 
+        self.use_residual_path = use_residual_path
+        self.compress_cond_only = compress_cond_only
 
         self.img_size = img_size
         self.cnn_ratio = cnn_ratio
@@ -102,24 +104,26 @@ class EDM(nn.Module):
 
 
         self.compress_ratio = compress_ratio
-        #compression path
-        #self.compress = nn.MaxPool2d(kernel_size=self.compress_ratio,stride=self.compress_ratio)
-        
-        #self.sharpen = nn.Sequential(
-        #    nn.Conv2d(in_channels=1, out_channels=1,kernel_size=(3,3),padding=1)
-        #)
-        #self.compress = nn.AvgPool2d(kernel_size=self.compress_ratio, stride=self.compress_ratio)
 
-        #self.compress = nn.Sequential(
-        #    nn.AvgPool2d(kernel_size=self.compress_ratio, stride=self.compress_ratio),
-        #    nn.Conv2d(in_channels=1, out_channels=1,kernel_size=(3,3),stride=1,padding=1)
-        #)      
-        
         self.compressed_img_size = tuple((torch.tensor(img_size)//self.compress_ratio).tolist())
+
+        # Token embeddings for conditions (always at compressed resolution)
         self.token_embeds = nn.ModuleList(
             [PatchEmbed(self.compressed_img_size, patch_size, 1, embed_dim) for i in range(len(default_vars))]
         )
-        self.num_patches = self.token_embeds[0].num_patches 
+        self.num_patches = self.token_embeds[0].num_patches
+
+        # When compress_cond_only=True and compress_ratio>1, cinx stays at full resolution
+        # and needs its own token embeddings and patch count
+        if self.compress_cond_only and self.compress_ratio > 1:
+            self.token_embeds_fullres = nn.ModuleList(
+                [PatchEmbed(img_size, patch_size, 1, embed_dim) for i in range(len(default_vars))]
+            )
+            self.num_patches_fullres = self.token_embeds_fullres[0].num_patches
+        else:
+            self.token_embeds_fullres = None
+            self.num_patches_fullres = self.num_patches
+
         # variable embedding to denote which variable each token belongs to
         # helps in aggregating variables
 
@@ -137,9 +141,9 @@ class EDM(nn.Module):
         self.temporal_agg = CrossAttention(embed_dim, fused_attn=FusedAttn_option, num_heads=num_heads, qkv_bias=False,tensor_par_size = tensor_par_size, tensor_par_group = tensor_par_group)
 
 
-        
+        # pos_embed is sized for cinx (full-res when compress_cond_only, else compressed)
         self.pos_embed = nn.Parameter(
-            torch.zeros(1, self.num_patches, embed_dim), requires_grad=learn_pos_emb
+            torch.zeros(1, self.num_patches_fullres, embed_dim), requires_grad=learn_pos_emb
         )
         self.pos_drop1 = nn.Dropout(p=drop_rate)
         self.pos_drop2 = nn.Dropout(p=drop_rate)
@@ -190,17 +194,30 @@ class EDM(nn.Module):
         for _ in range(decoder_depth):
             self.head.append(nn.Linear(embed_dim, embed_dim))
             self.head.append(nn.GELU())
-        self.head.append(nn.Linear(embed_dim,out_channels * (self.compress_ratio*patch_size)**2))
+        # When compress_cond_only, cinx is full-res so decoder projects to patch_size^2
+        # Otherwise, decoder must upscale from compressed, so projects to (compress_ratio*patch_size)^2
+        if self.compress_cond_only and self.compress_ratio > 1:
+            head_patch_size = patch_size
+        else:
+            head_patch_size = self.compress_ratio * patch_size
+        self.head.append(nn.Linear(embed_dim, out_channels * head_patch_size**2))
         self.head = nn.Sequential(*self.head)
        
         #self.conv_out = nn.Conv2d(in_channels=out_channels, out_channels=out_channels, kernel_size=(3, 3), stride=1, padding=1) 
         self.initialize_weights()
 
     def initialize_weights(self):
+        # pos_embed matches cinx resolution: full-res when compress_cond_only, else compressed
+        if self.compress_cond_only and self.compress_ratio > 1:
+            pe_h = self.img_size[0] // self.patch_size
+            pe_w = self.img_size[1] // self.patch_size
+        else:
+            pe_h = self.compressed_img_size[0] // self.patch_size
+            pe_w = self.compressed_img_size[1] // self.patch_size
         pos_embed = get_2d_sincos_pos_embed(
             self.pos_embed.shape[-1],
-            self.compressed_img_size[0] // (self.patch_size),
-            self.compressed_img_size[1] // (self.patch_size),
+            pe_h,
+            pe_w,
             cls_token=False,
         )
         self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
@@ -227,8 +244,13 @@ class EDM(nn.Module):
         """
         p = self.patch_size
         c = out_channels
-        h = self.compressed_img_size[0] * scaling // p
-        w = self.compressed_img_size[1] *scaling // p
+        if self.compress_cond_only and self.compress_ratio > 1:
+            # cinx was at full resolution, so reconstruct from img_size
+            h = self.img_size[0] // p
+            w = self.img_size[1] // p
+        else:
+            h = self.compressed_img_size[0] * scaling // p
+            w = self.compressed_img_size[1] * scaling // p
         x = x.reshape(shape=(x.shape[0], h, w, p, p, c))
         x = torch.einsum("nhwpqc->nchpwq", x)
         imgs = x.reshape(shape=(x.shape[0], c, h * p, w * p))
@@ -325,7 +347,7 @@ class EDM(nn.Module):
 
 
     def data_config(self, res, img_size, in_channels, out_channels):
-        with torch.no_grad(): 
+        with torch.no_grad():
             self.spatial_resolution = res
             self.in_channels = in_channels
             self.out_channels = out_channels
@@ -333,10 +355,14 @@ class EDM(nn.Module):
             self.compressed_img_size = tuple((torch.tensor(img_size)//self.compress_ratio).tolist())
 
             self.num_patches = self.compressed_img_size[0] * self.compressed_img_size[1]// (self.patch_size **2)
-       
- 
+
+            if self.compress_cond_only and self.compress_ratio > 1:
+                self.num_patches_fullres = img_size[0] * img_size[1] // (self.patch_size ** 2)
+            else:
+                self.num_patches_fullres = self.num_patches
+
         if torch.distributed.get_rank()==0:
-            print("updated res is ",res,"img_size",img_size,"in_channels",in_channels,"out_channels",out_channels,"num_patches",self.num_patches,flush=True)
+            print("updated res is ",res,"img_size",img_size,"in_channels",in_channels,"out_channels",out_channels,"num_patches",self.num_patches,"num_patches_fullres",self.num_patches_fullres,flush=True)
 
 
         if torch.distributed.get_rank()==0:
@@ -475,19 +501,12 @@ class EDM(nn.Module):
 
         cinx=cinx.squeeze(dim=1)
 
-        #if dist.get_rank()==0:
-        #    print("after squeeze. cinx.shape",cinx.shape,flush=True)
-
+        # Use full-res token embeddings for cinx when compress_cond_only
+        cinx_token_embeds = self.token_embeds_fullres if (self.compress_cond_only and self.compress_ratio > 1) else self.token_embeds
 
         for i in range(len(var_ids)):
             id = var_ids[i]
-
-
-            #if dist.get_rank()==0:
-            #    print("cinx i is",i,"id is",id,flush=True)
-
-
-            embeds.append(self.token_embeds[id](cinx[:, i : i + 1]))
+            embeds.append(cinx_token_embeds[id](cinx[:, i : i + 1]))
         cinx = torch.stack(embeds, dim=1)  # B, out_V, L, D
 
 
@@ -590,14 +609,19 @@ class EDM(nn.Module):
 
 
         ############
-        #add spatial positional embedding 
+        #add spatial positional embedding
         ############
 
-        pos_emb = interpolate_pos_embed_on_the_fly(self.pos_embed,self.patch_size,self.compressed_img_size).unsqueeze(0)
-        #pos_emb shape [1, 1, num_patches, embed_dim]
-
-        cinx = self.pos_drop1(cinx + pos_emb)
-        conditions = self.pos_drop2(conditions + pos_emb)
+        if self.compress_cond_only and self.compress_ratio > 1:
+            # cinx at full resolution, conditions at compressed resolution
+            pos_emb_cinx = interpolate_pos_embed_on_the_fly(self.pos_embed, self.patch_size, self.img_size).unsqueeze(0)
+            pos_emb_cond = interpolate_pos_embed_on_the_fly(self.pos_embed, self.patch_size, self.compressed_img_size).unsqueeze(0)
+            cinx = self.pos_drop1(cinx + pos_emb_cinx)
+            conditions = self.pos_drop2(conditions + pos_emb_cond)
+        else:
+            pos_emb = interpolate_pos_embed_on_the_fly(self.pos_embed, self.patch_size, self.compressed_img_size).unsqueeze(0)
+            cinx = self.pos_drop1(cinx + pos_emb)
+            conditions = self.pos_drop2(conditions + pos_emb)
 
 
 
@@ -702,20 +726,21 @@ class EDM(nn.Module):
         if self.use_residual_path:
             path2_result = self.residual_connection(cinx.squeeze(dim=1))
 
-        # path2_result = self.residual_connection(cinx.squeeze(dim=1))     
 
         #compress data
-       
-        cinx = F.interpolate(cinx.squeeze(dim=1), size=(self.compressed_img_size[0],self.compressed_img_size[1]), mode='bilinear', align_corners=False, antialias=True)
-        cinx = cinx.unsqueeze(dim=1)
-        #cinx = cinx.view(cinx.size(dim=0) * len(out_variables),1, self.compressed_img_size[0],self.compressed_img_size[1])
-        #cinx = self.sharpen(cinx)
-        #cinx = cinx.view(cinx.size(dim=0), 1, len(out_variables), self.compressed_img_size[0],self.compressed_img_size[1])
+        B = cinx.size(dim=0)
 
-        conditions = conditions.view(cinx.size(dim=0) * self.history, len(in_variables), self.img_size[0], self.img_size[1])
+        if self.compress_cond_only and self.compress_ratio > 1:
+            # Only compress conditions; keep cinx at full resolution
+            cinx = cinx  # stays at [B, 1, C_out, H, W]
+        else:
+            # Compress both cinx and conditions
+            cinx = F.interpolate(cinx.squeeze(dim=1), size=(self.compressed_img_size[0],self.compressed_img_size[1]), mode='bilinear', align_corners=False, antialias=True)
+            cinx = cinx.unsqueeze(dim=1)
+
+        conditions = conditions.view(B * self.history, len(in_variables), self.img_size[0], self.img_size[1])
         conditions = F.interpolate(conditions, size=(self.compressed_img_size[0],self.compressed_img_size[1]), mode='bilinear', align_corners=False, antialias=True)
-        #conditions = self.sharpen(conditions)
-        conditions = conditions.view(cinx.size(dim=0), self.history, len(in_variables),self.compressed_img_size[0], self.compressed_img_size[1])
+        conditions = conditions.view(B, self.history, len(in_variables),self.compressed_img_size[0], self.compressed_img_size[1])
 
 
          
@@ -741,7 +766,12 @@ class EDM(nn.Module):
 
         # F_x.shape is now [B,num_patches,out_channels*patch_size*patch_size]
 
-        F_x = self.unpatchify(F_x,scaling=self.compress_ratio, out_channels=self.out_channels)
+        # When compress_cond_only, cinx was full-res so unpatchify with scaling=1
+        # Otherwise, unpatchify needs to upscale from compressed resolution
+        if self.compress_cond_only and self.compress_ratio > 1:
+            F_x = self.unpatchify(F_x, scaling=1, out_channels=self.out_channels)
+        else:
+            F_x = self.unpatchify(F_x, scaling=self.compress_ratio, out_channels=self.out_channels)
         # F_x.shape  [B,out_channels,h*patch_size, w*patch_size]
 
 
@@ -752,13 +782,13 @@ class EDM(nn.Module):
 
         #F_x = self.conv_out(F_x) 
 
-        # F_x = F_x.unsqueeze(1) + path2_result.unsqueeze(dim=1)
-        
         if self.use_residual_path:
             F_x = F_x.unsqueeze(1) + path2_result.unsqueeze(dim=1)
         else:
             F_x = F_x.unsqueeze(1)
- 
+
+
+
 
         #if dist.get_rank()==0:
         #    print("after conv_out and unsqueeze F_x.shape",F_x.shape,"x.shape",x.shape,flush=True)
@@ -779,4 +809,3 @@ class EDM(nn.Module):
 
         
         return D_x
-

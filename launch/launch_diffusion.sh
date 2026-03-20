@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH -A lrn036
+#SBATCH -A csc662
 #SBATCH -J flash
 #SBATCH --nodes=2
 #SBATCH --gres=gpu:8
