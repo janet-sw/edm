@@ -39,6 +39,55 @@ class NoiseEmbedding(torch.nn.Module):
         return x
 
 
+class LearnedCompressor(nn.Module):
+    """Learned spatial downsampling via strided convolutions.
+
+    Replaces bilinear interpolation with a small CNN that learns
+    what spatial information to preserve during compression.
+
+    Architecture: Conv2d(stride=r) -> GroupNorm -> GELU -> Conv2d(1x1)
+    Input:  [B, C, H, W]
+    Output: [B, C, H//r, W//r]
+    """
+    def __init__(self, max_channels, compress_ratio, hidden_mult=2):
+        super().__init__()
+        hidden = max_channels * hidden_mult
+        self.net = nn.Sequential(
+            nn.Conv2d(max_channels, hidden, kernel_size=compress_ratio + 2,
+                      stride=compress_ratio, padding=1),
+            nn.GroupNorm(num_groups=min(32, hidden), num_channels=hidden),
+            nn.GELU(),
+            nn.Conv2d(hidden, max_channels, kernel_size=1),
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+
+class LearnedDecompressor(nn.Module):
+    """Learned spatial upsampling via sub-pixel convolution (PixelShuffle).
+
+    Reconstructs full-resolution output from compressed transformer features.
+    Uses PixelShuffle for artifact-free upsampling.
+
+    Architecture: Conv2d -> GroupNorm -> GELU -> Conv2d -> PixelShuffle(r)
+    Input:  [B, C, H//r, W//r]
+    Output: [B, C, H, W]
+    """
+    def __init__(self, channels, compress_ratio):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv2d(channels, channels * 2, kernel_size=3, padding=1),
+            nn.GroupNorm(num_groups=min(32, channels * 2), num_channels=channels * 2),
+            nn.GELU(),
+            nn.Conv2d(channels * 2, channels * compress_ratio ** 2, kernel_size=3, padding=1),
+            nn.PixelShuffle(compress_ratio),
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+
 @register("edm")
 class EDM(nn.Module):
     def __init__(
@@ -64,7 +113,8 @@ class EDM(nn.Module):
         sigma_data = 0.5,
         compress_ratio = 1,
         use_residual_path = True,
-        compress_cond_only = False
+        compress_cond_only = False,
+        learned_compression = False
     ):
 
         super().__init__()
@@ -72,6 +122,7 @@ class EDM(nn.Module):
 
         self.use_residual_path = use_residual_path
         self.compress_cond_only = compress_cond_only
+        self.learned_compression = learned_compression
 
         self.img_size = img_size
         self.cnn_ratio = cnn_ratio
@@ -124,6 +175,21 @@ class EDM(nn.Module):
             self.token_embeds_fullres = None
             self.num_patches_fullres = self.num_patches
 
+        # Learned compression/decompression modules (replace bilinear interpolation)
+        if self.learned_compression and self.compress_ratio > 1:
+            # Separate compressors for conditions and cinx (different channel counts)
+            self.cond_compressor = LearnedCompressor(in_channels, compress_ratio)
+            if not self.compress_cond_only:
+                self.cinx_compressor = LearnedCompressor(out_channels, compress_ratio)
+                self.decompressor = LearnedDecompressor(out_channels, compress_ratio)
+            else:
+                self.cinx_compressor = None
+                self.decompressor = None
+        else:
+            self.cond_compressor = None
+            self.cinx_compressor = None
+            self.decompressor = None
+
         # variable embedding to denote which variable each token belongs to
         # helps in aggregating variables
 
@@ -171,22 +237,11 @@ class EDM(nn.Module):
         self.norm = nn.LayerNorm(embed_dim)
 
         #skip connection path
-#        self.path2 = nn.ModuleList()
-#        self.path2.append(nn.Conv2d(in_channels=(in_channels * self.history), out_channels=cnn_ratio*1*1, kernel_size=(3, 3), stride=1, padding=1)) 
-#        self.path2.append(nn.GELU())
-#        self.path2.append(nn.PixelShuffle(1))
-#        self.path2.append(nn.Conv2d(in_channels=cnn_ratio, out_channels=out_channels, kernel_size=(3, 3), stride=1, padding=1)) 
-#        self.path2 = nn.Sequential(*self.path2)
-
-        self.path2 = nn.Sequential(
-            nn.Conv2d(out_channels, cnn_ratio, kernel_size=(3,3),stride=1, padding=1), 
-            nn.GroupNorm(num_groups=cnn_ratio, num_channels=cnn_ratio),
-            nn.GELU(),
-            #nn.Conv2d(cnn_ratio, cnn_ratio, kernel_size=(3,3), stride=1,padding=1), # spatial bias
-            #nn.GroupNorm(num_groups=cnn_ratio, num_channels=cnn_ratio),
-            #nn.GELU(),
-            nn.Conv2d(cnn_ratio, out_channels, kernel_size=(3,3),stride=1, padding=1), # output
-        )
+        self.path2 = nn.ModuleList()
+        self.path2.append(nn.Conv2d(in_channels=out_channels, out_channels=cnn_ratio, kernel_size=(3, 3), stride=1, padding=1))
+        self.path2.append(nn.GELU())
+        self.path2.append(nn.Conv2d(in_channels=cnn_ratio, out_channels=out_channels, kernel_size=(3, 3), stride=1, padding=1))
+        self.path2 = nn.Sequential(*self.path2)
 
 
 
@@ -194,9 +249,11 @@ class EDM(nn.Module):
         for _ in range(decoder_depth):
             self.head.append(nn.Linear(embed_dim, embed_dim))
             self.head.append(nn.GELU())
-        # When compress_cond_only, cinx is full-res so decoder projects to patch_size^2
-        # Otherwise, decoder must upscale from compressed, so projects to (compress_ratio*patch_size)^2
-        if self.compress_cond_only and self.compress_ratio > 1:
+        # Determine decoder head projection size:
+        # - compress_cond_only: cinx is full-res, so project to patch_size^2
+        # - learned_compression: decompressor handles upsampling, so project to patch_size^2
+        # - otherwise: decoder must upscale from compressed, so project to (compress_ratio*patch_size)^2
+        if (self.compress_cond_only and self.compress_ratio > 1) or self.learned_compression:
             head_patch_size = patch_size
         else:
             head_patch_size = self.compress_ratio * patch_size
@@ -335,13 +392,11 @@ class EDM(nn.Module):
         return x
 
 
-    def residual_connection(self,x:torch.Tensor):
+    def residual_connection(self, x: torch.Tensor):
         """
-         x: B, in channels, H, W
+         x: B, out_channels, H, W
         """
-        #x: B,out channels, H, W
         path2_result = self.path2(x)
-        #x: B, output channels, H*mag, W*mag
         return path2_result
 
 
@@ -734,12 +789,19 @@ class EDM(nn.Module):
             # Only compress conditions; keep cinx at full resolution
             cinx = cinx  # stays at [B, 1, C_out, H, W]
         else:
-            # Compress both cinx and conditions
-            cinx = F.interpolate(cinx.squeeze(dim=1), size=(self.compressed_img_size[0],self.compressed_img_size[1]), mode='bilinear', align_corners=False, antialias=True)
+            # Compress cinx
+            if self.learned_compression and self.cinx_compressor is not None:
+                cinx = self.cinx_compressor(cinx.squeeze(dim=1))  # [B, C_out, H//r, W//r]
+            else:
+                cinx = F.interpolate(cinx.squeeze(dim=1), size=(self.compressed_img_size[0],self.compressed_img_size[1]), mode='bilinear', align_corners=False, antialias=True)
             cinx = cinx.unsqueeze(dim=1)
 
+        # Compress conditions
         conditions = conditions.view(B * self.history, len(in_variables), self.img_size[0], self.img_size[1])
-        conditions = F.interpolate(conditions, size=(self.compressed_img_size[0],self.compressed_img_size[1]), mode='bilinear', align_corners=False, antialias=True)
+        if self.learned_compression and self.cond_compressor is not None:
+            conditions = self.cond_compressor(conditions)  # [B*H, C_in, H//r, W//r]
+        else:
+            conditions = F.interpolate(conditions, size=(self.compressed_img_size[0],self.compressed_img_size[1]), mode='bilinear', align_corners=False, antialias=True)
         conditions = conditions.view(B, self.history, len(in_variables),self.compressed_img_size[0], self.compressed_img_size[1])
 
 
@@ -766,11 +828,16 @@ class EDM(nn.Module):
 
         # F_x.shape is now [B,num_patches,out_channels*patch_size*patch_size]
 
-        # When compress_cond_only, cinx was full-res so unpatchify with scaling=1
-        # Otherwise, unpatchify needs to upscale from compressed resolution
+        # Reconstruct image from patch tokens
         if self.compress_cond_only and self.compress_ratio > 1:
+            # cinx was full-res: unpatchify at full resolution
             F_x = self.unpatchify(F_x, scaling=1, out_channels=self.out_channels)
+        elif self.learned_compression and self.decompressor is not None:
+            # Learned compression: unpatchify at compressed resolution, then learned upsample
+            F_x = self.unpatchify(F_x, scaling=1, out_channels=self.out_channels)
+            F_x = self.decompressor(F_x)  # [B, C_out, H, W]
         else:
+            # Bilinear: unpatchify handles upscaling via larger patch projection
             F_x = self.unpatchify(F_x, scaling=self.compress_ratio, out_channels=self.out_channels)
         # F_x.shape  [B,out_channels,h*patch_size, w*patch_size]
 

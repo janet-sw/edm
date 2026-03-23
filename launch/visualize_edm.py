@@ -343,6 +343,11 @@ def main():
     except Exception:
         compress_cond_only = False
 
+    try:
+        learned_compression = conf["compression"]["learned_compression"]
+    except Exception:
+        learned_compression = False
+
     data_dir = conf["data"]["data_dir"]
     src = conf["data"]["src"]
     pred_range = conf["data"]["pred_range"]
@@ -472,7 +477,8 @@ def main():
         "compress_ratio": compress_ratio,
         "sigma_data": sigma_data,
         "use_residual_path": use_residual_path,
-        "compress_cond_only": compress_cond_only
+        "compress_cond_only": compress_cond_only,
+        "learned_compression": learned_compression
     }
 
     if world_rank == 0:

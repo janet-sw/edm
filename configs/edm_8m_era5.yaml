@@ -1,9 +1,9 @@
 #-----------   TRAINER  -------------------------------------------------------
 trainer:
-  max_epochs: 51
-  checkpoint: 
+  max_epochs: 201
+  checkpoint: /lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2_learned_compression=True_epoch=200/interm_epoch_67.ckpt
   pretrain: 
-  cp_save_path: "/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2_compress_cond_only=True"
+  cp_save_path: "/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2_learned_compression=True_epoch=200"
   batch_size: 24
   buffer_size: 300
   num_workers: 2
@@ -27,7 +27,8 @@ tiling:
 ###Reslim Input Data Compression
 compression:
   compress_ratio: 2
-  compress_cond_only: True
+  compress_cond_only: False
+  learned_compression: True
 
 
 

@@ -7,8 +7,8 @@
 #SBATCH --cpus-per-task=7
 #SBATCH -t 00:15:00
 #SBATCH -p batch
-#SBATCH -o visualize-%j.out
-#SBATCH -e visualize-%j.out
+#SBATCH -o log/visualize-%j.out
+#SBATCH -e log/visualize-%j.out
 #SBATCH --network=disable_rdzv_get,single_node_vni
 
 
@@ -104,7 +104,7 @@ export LD_PRELOAD=/lib64/libgcc_s.so.1:/usr/lib64/libstdc++.so.6
 
 
 CONFIG=../configs/edm_8m_era5.yaml
-CKPT=/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2_compress_cond_only=True/interm_epoch_49.ckpt
+CKPT=/lustre/orion/csc662/proj-shared/janet/forecasting/edm_compression=2_learned_compression=True_epoch=200/interm_epoch_142.ckpt
 
 time srun -n $((SLURM_JOB_NUM_NODES*1)) \
 python ./visualize_edm.py $CONFIG \

@@ -7,8 +7,8 @@
 #SBATCH --cpus-per-task=7
 #SBATCH -t 01:40:00
 #SBATCH -q debug
-#SBATCH -o flash-%j.out
-#SBATCH -e flash-%j.out
+#SBATCH -o log/flash-%j.out
+#SBATCH -e log/flash-%j.out
 #SBATCH --network=disable_rdzv_get,single_node_vni
 
 [ -z $JOBID ] && JOBID=$SLURM_JOB_ID

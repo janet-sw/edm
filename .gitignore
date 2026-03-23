@@ -1,0 +1,13 @@
+**/__pycache__
+**/*.out
+**/*.error
+**/*.swp
+**/*.log
+**/checkpoints
+**/climate_learn.egg-info
+/ccs/home/janetw/diffusion/edm/launch/imgs
+/ccs/home/janetw/diffusion/edm/launch/imgs_compression=1
+/ccs/home/janetw/diffusion/edm/launch/imgs_compression=2
+/ccs/home/janetw/diffusion/edm/launch/outputs
+/ccs/home/janetw/diffusion/edm/launch/outputs_compression=1_u_wind
+/ccs/home/janetw/diffusion/edm/launch/outputs_compression=2_u_wind
